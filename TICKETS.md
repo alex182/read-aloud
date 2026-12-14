@@ -92,14 +92,14 @@ It speaks for itself; it does not need TalkBack. OCR and speech run entirely on 
 - Flashlight toggle (spoken "Light on" / "Light off").
 - **Done when:** the camera preview shows on the emulator (virtual scene) and a screenshot is saved.
 
-### T7 [~] OCR engine
+### T7 [x] OCR engine
 - An `OcrEngine` interface: `recognize(bitmap, rotation) → OcrResult(blocks, lines, text)`. `MlKitOcrEngine` uses the bundled Latin recognizer.
 - **Reading order:** sort blocks top to bottom, then left to right; merge column fragments; drop lines that are only noise.
 - Measure each run and log the time.
 - Instrumented tests on bundled test images (a menu, a letter, a medicine label, a sign) checking a minimum text match against known text.
 - **Done when:** the tests pass on the emulator.
 
-### T8 [ ] Read flow: tap to read
+### T8 [~] Read flow: tap to read
 - **Reader screen:**
   - A tap anywhere captures, plays the "working" earcon, runs OCR and speaks the text.
   - If no text is found, it says "No text found. Try holding the phone further away", or another hint suited to what went wrong.
