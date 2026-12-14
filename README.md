@@ -1,0 +1,22 @@
+# Read Aloud
+
+A dark-mode Android app that reads printed text aloud for people who are blind or have low vision. It speaks for itself (no TalkBack needed), and OCR and speech run on the phone with local models: no network permission at all.
+
+Target phone: Pixel 8a. See [TICKETS.md](TICKETS.md) for the plan.
+
+## Develop
+
+Everything runs in the dev container; nothing is installed on the host.
+
+```bash
+scripts/host-check.sh                                  # once: checks KVM/Docker, writes docker/.env
+docker compose -f docker/docker-compose.yml build dev  # once
+scripts/fetch-models.sh                                # once: TTS engine + voice (checksummed)
+scripts/emu-start.sh                                   # headless Pixel 8a emulator
+scripts/app-install.sh                                 # build, install on the emulator, launch
+scripts/emu-screenshot.sh > shot.png
+```
+
+Scripts re-run themselves inside the container when started on the host.
+
+**Host `adb` talks to real phones.** Use the scripts (container adb) for the emulator.

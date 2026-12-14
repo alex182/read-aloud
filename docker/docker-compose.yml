@@ -1,0 +1,29 @@
+# Run from the repo root:  docker compose -f docker/docker-compose.yml ...
+# Host-specific ids live in docker/.env (written by scripts/host-check.sh).
+name: read-aloud
+
+services:
+  dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        USER_UID: ${HOST_UID:-1000}
+        USER_GID: ${HOST_GID:-1000}
+    image: read-aloud-dev:latest
+    hostname: dev
+    # tini as PID 1 reaps exited emulator/qemu processes.
+    init: true
+    volumes:
+      - ..:/workspace
+      - gradle-cache:/home/dev/.gradle
+      - android-avd:/home/dev/.android
+    devices:
+      - /dev/kvm:/dev/kvm
+    group_add:
+      - "${KVM_GID:?run scripts/host-check.sh first}"
+    shm_size: "2gb"
+
+volumes:
+  gradle-cache:
+  android-avd:

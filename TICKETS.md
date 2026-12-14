@@ -1,0 +1,163 @@
+# Read Aloud: tickets
+
+A dark-mode Android app for people who are blind or have low vision. Point the phone at text, and the app reads it aloud.
+It speaks for itself; it does not need TalkBack. OCR and speech run entirely on the phone, using local models.
+
+- **Target device:** Pixel 8a (Tensor G3, arm64, 1080×2400 @ 430 dpi, Android 14+).
+- **Development:** done inside a Docker dev container. The Pixel 8a is emulated by an Android emulator running in the container.
+- **Status keys:** `[ ]` todo · `[~]` in progress · `[x]` done.
+
+---
+
+## 0. Ground rules (apply to every ticket)
+
+### 0.1 No network, local models only
+- The app manifest does **not** request `INTERNET`. Android then blocks every network call the app or its libraries try to make, so nothing can leave the phone.
+- **OCR:** Google ML Kit Text Recognition v2, *bundled* variant (`com.google.mlkit:text-recognition`). The model ships inside the APK and does not use Play Services downloads. It sits behind an `OcrEngine` interface so an open model can replace it later (T17).
+- **TTS:** [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) running a Piper VITS voice, bundled in the APK. The system `TextToSpeech` service is never used, because it may use the network and its voice varies by device.
+
+### 0.2 The app speaks for itself (no TalkBack)
+- Every screen announces itself when it opens, for example "Reader. Tap anywhere to read text."
+- Every control speaks its name when touched, and gives a haptic tick.
+- **Default activation, "Tap to act":** one tap does the action and speaks what happened. Long-press speaks help for that control.
+- **Optional activation, "Touch to hear, double-tap to act":** this is a setting.
+- No more than 4 controls on any screen, each a large block. Gestures work anywhere on the screen, so the user never has to find a small target.
+- **Hardware keys:** while the app is speaking, Volume Down stops speech and Volume Up repeats it. This is a setting.
+- If TalkBack *is* running, the app stops speaking for itself and leaves speech to TalkBack (T15). Content descriptions stay correct either way.
+
+### 0.3 Low-vision visual design
+- Dark theme only: true black `#000000` background. Text and icons use light colors with **contrast of at least 7:1**, matching the WCAG AAA standard.
+- Body text is at least **24sp**, buttons at least **28sp**, and all text scales with the system font size. Layouts are checked at font scale 2.0.
+- Touch targets are at least **72dp**; most are much larger.
+- Color is never the only signal: every state is also given as text, a sound and a haptic.
+- Animations are off or reduced.
+
+### 0.4 Settings
+- Every user-facing behavior has a setting.
+- The settings screen speaks for itself in the same way, and each setting reads out its current value.
+
+### 0.5 Engineering
+- Builds, tests and the emulator all run in the container, through `scripts/*.sh` (these re-run themselves in the container when started on the host).
+- **⚠ Host `adb` reaches the user's real Pixel 8a.** Use only the container's adb for the emulator. Nothing is installed on the real phone without the user's go-ahead (T16).
+- Each finished ticket gets one local commit.
+- Each UI ticket ends with emulator screenshots at font scale 1.0 and 2.0.
+
+---
+
+## Tickets
+
+### T1 [ ] Repo and dev container
+- `docker/Dockerfile`: Ubuntu 24.04, JDK 21, Android cmdline-tools, platform 37.2, build-tools 37.0.0, emulator, API 37 x86_64 system image.
+- `docker/docker-compose.yml`: a `dev` service with `/dev/kvm` and the host's kvm group id, the repo mounted at `/workspace`, and named volumes for the Gradle cache and AVDs.
+- `scripts/host-check.sh` checks KVM, Docker and disk space, and writes `docker/.env` with the host ids.
+- `scripts/lib.sh` provides `in_dev`, which re-runs a script inside the container when it is started on the host.
+- **Done when:** `docker compose build dev` succeeds, and `emulator -accel-check` in the container reports KVM.
+
+### T2 [ ] Pixel 8a emulator
+- `scripts/emu-create.sh` creates the AVD `pixel_8a`, using the `pixel_8a` hardware profile if the SDK has one. Otherwise it sets 1080×2400 at 430 dpi by hand.
+- `scripts/emu-start.sh` runs it headless, waits for boot and turns animations off. `scripts/emu-stop.sh` shuts it down.
+- `scripts/emu-screenshot.sh` writes a PNG to stdout.
+- `scripts/app-install.sh` builds and installs the app on the emulator only; it refuses any serial that isn't `emulator-*`.
+- **Done when:** the emulator boots in the container and a home-screen screenshot is saved.
+
+### T3 [ ] Android project skeleton
+- Gradle wrapper; AGP 9.x; Kotlin 2.5; Compose BOM; version catalog; ktlint.
+- Package `dev.readaloud`, `minSdk 31`, `targetSdk 37`, arm64-v8a and x86_64 ABIs only.
+- `AndroidManifest.xml` has **no `INTERNET` permission**, and a unit test fails the build if one is ever added.
+- Dark theme tokens in `ui/theme`, each color pair with a contrast unit test (≥ 7:1).
+- One Activity, Compose Navigation, and a placeholder Home screen.
+- **Done when:** `./gradlew assembleDebug testDebugUnitTest ktlintCheck` passes, the app runs on the emulator, and a screenshot is saved.
+
+### T4 [ ] Local TTS engine (sherpa-onnx and Piper)
+- `scripts/fetch-models.sh` downloads the pinned sherpa-onnx AAR and the default Piper voice, checks their SHA-256 sums, and unpacks them into `app/src/main/assets/tts/`. These files are git-ignored.
+- A `Speaker` interface with `speak(text, interrupt)`, `stop()`, `isSpeaking` as a StateFlow, and speech rate. The `PiperSpeaker` implementation:
+  - copies the voice files out of the APK's assets on first run;
+  - loads `OfflineTts` on a background thread;
+  - splits text into sentences and generates the next sentence while the current one plays, so playback starts quickly;
+  - plays through `AudioTrack` with `USAGE_ASSISTANCE_ACCESSIBILITY`.
+- Instrumented test: synthesize "Hello" and check for non-empty audio.
+- **Done when:** the app speaks a welcome line on the emulator. Log the model load time and time to first audio.
+
+### T5 [ ] Self-voicing UI kit
+- `VoiceButton`: a big block that speaks its label when touched (with a haptic tick), acts according to the activation mode in §0.2, and speaks help on long-press.
+- `ScreenAnnouncer`: speaks a screen's title and hint when the screen opens.
+- `Earcons`: short local tones for "captured", "working", "done" and "error". These are generated with `ToneGenerator`, so no asset files are needed.
+- Correct `contentDescription` and `Role` on every control, so TalkBack still works if it is on.
+- Compose UI tests for touch-speaks, the activation modes and long-press help, using a fake `Speaker`.
+- **Done when:** the Home screen uses the kit, the tests pass, and a screenshot is saved.
+
+### T6 [ ] Camera
+- CameraX `Preview` and `ImageCapture`, with the back camera filling the screen.
+- **Permission flow, spoken:** explain why the camera is needed, request it, and if it is denied, speak how to allow it in Settings and offer a large button that opens the system settings.
+- Flashlight toggle (spoken "Light on" / "Light off").
+- **Done when:** the camera preview shows on the emulator (virtual scene) and a screenshot is saved.
+
+### T7 [ ] OCR engine
+- An `OcrEngine` interface: `recognize(bitmap, rotation) → OcrResult(blocks, lines, text)`. `MlKitOcrEngine` uses the bundled Latin recognizer.
+- **Reading order:** sort blocks top to bottom, then left to right; merge column fragments; drop lines that are only noise.
+- Measure each run and log the time.
+- Instrumented tests on bundled test images (a menu, a letter, a medicine label, a sign) checking a minimum text match against known text.
+- **Done when:** the tests pass on the emulator.
+
+### T8 [ ] Read flow: tap to read
+- **Reader screen:**
+  - A tap anywhere captures, plays the "working" earcon, runs OCR and speaks the text.
+  - If no text is found, it says "No text found. Try holding the phone further away", or another hint suited to what went wrong.
+- **Gestures while reading:**
+  - Swipe left / right: previous / next sentence.
+  - Swipe down: stop.
+  - Swipe up: repeat from the start.
+  - Two-finger tap: pause / resume.
+- A big text view of what is being read, with the current sentence highlighted; it can also be used as a magnifier.
+- **Done when:** on the emulator, reading a test image speaks the expected text (asserted through a fake speaker in tests), and screenshots of each state are saved.
+
+### T9 [ ] Live aiming help
+- `ImageAnalysis` runs fast OCR on low-resolution frames. It speaks or beeps guidance: "No text", "Text at top, tilt up", "Move closer", "Hold still".
+- **Optional:** when the text is steady and fully in view, capture automatically (a setting, off by default).
+- A beep that rises in pitch as more text fills the frame (a setting).
+- Measure the frame rate and battery use on a real device.
+
+### T10 [ ] Read from photos, files and share
+- Open an image from the system picker, or accept `ACTION_SEND` / `ACTION_VIEW` for `image/*` (screenshots, photos from other apps).
+- Read PDFs page by page using `PdfRenderer` and OCR.
+- **Done when:** sharing a test image into the app on the emulator reads it.
+
+### T11 [ ] Settings screen
+- **Speech settings:** speech rate, voice (from the bundled voices), pitch.
+- **Interaction settings:** activation mode, gesture help, volume key control, haptics, earcons.
+- **Display settings:** text size, high-contrast colors (yellow on black / white on black), highlight style.
+- **Reading settings:** auto-capture, aiming beeps, speak punctuation.
+- Saved with DataStore; every value is spoken when it changes.
+- **Done when:** UI tests cover every setting, and screenshots at font scale 1.0 and 2.0 are saved.
+
+### T12 [ ] Emulator test harness
+- `scripts/e2e.sh` starts the emulator, installs the app, runs the instrumented tests and saves screenshots to `docs/screenshots/`.
+- **Feeding images to the "camera":**
+  - debug builds get an `ImageSource` override that takes test images through an intent extra;
+  - the emulator's virtual scene camera is used for preview screenshots.
+- Compose accessibility checks (`enableAccessibilityChecks`) in UI tests.
+
+### T13 [ ] Performance on the Pixel 8a
+- **Targets:** cold start < 1.5 s; TTS model ready < 2 s; tap to first spoken word < 2.5 s for a page of text.
+- Try the sherpa-onnx thread count settings and the XNNPACK provider; choose a voice size (int8 / fp16 / full) for the best quality within the targets.
+- A baseline profile for startup.
+
+### T14 [ ] Hardware keys and headset controls
+- Volume keys while speaking (§0.2). The headset play/pause button pauses and resumes speech through a `MediaSession`.
+- Each can be turned off in Settings.
+
+### T15 [ ] Coexisting with TalkBack
+- Detect touch exploration or TalkBack through `AccessibilityManager`. While it is on, stop self-voicing and use live regions for results.
+- Test with TalkBack turned on in the emulator.
+
+### T16 [ ] Release build and install on the Pixel 8a
+- A release signing config with a local keystore (git-ignored), R8, and a size check on the APK.
+- Install on the user's real Pixel 8a **only after the user says so**.
+
+### T17 [ ] Open OCR model (optional)
+- Test PaddleOCR PP-OCRv5 mobile (det + rec) running through ONNX Runtime, as a fully open `OcrEngine`.
+- Compare its accuracy and speed with ML Kit on the T7 test set, and offer it as a setting if it is good enough.
+
+### T18 [ ] More voices and languages (optional)
+- A voice-pack screen; extra Piper voices installed by sideloading a file, since the app has no network.
+- A Kokoro int8 voice as a "high quality" choice, if T13 shows it is fast enough on the 8a.

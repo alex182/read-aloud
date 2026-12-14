@@ -1,0 +1,13 @@
+docker/.env
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+.kotlin/
+# Downloaded by scripts/fetch-models.sh (checksummed)
+third_party/downloads/
+app/libs/*.aar
+app/src/main/assets/tts/
+*.keystore
+*.jks
