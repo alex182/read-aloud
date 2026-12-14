@@ -15,6 +15,10 @@ scripts/fetch-models.sh                                # once: TTS engine + voic
 scripts/emu-start.sh                                   # headless Pixel 8a emulator
 scripts/app-install.sh                                 # build, install on the emulator, launch
 scripts/emu-screenshot.sh > shot.png
+scripts/e2e.sh                                         # lint, unit + device tests, scripted run-through
+VARIANT=release scripts/app-install.sh                 # the R8 build, on the emulator
+scripts/bench.sh                                       # voice/OCR timings -> docs/perf.md
+scripts/release.sh                                     # phone APK (arm64, R8); builds only
 ```
 
 Scripts re-run themselves inside the container when started on the host.

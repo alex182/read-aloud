@@ -37,4 +37,7 @@ if [ ! -f "app/src/main/assets/tts/$VOICE/tokens.txt" ]; then
   log "unpacking $VOICE"
   tar -xjf "$DL/$VOICE.tar.bz2" -C app/src/main/assets/tts
 fi
+# The voice ships espeak-ng dictionaries for ~100 languages (17 MB); an en_US voice
+# only loads en_dict. phondata, lang/ and voices/ are shared and stay.
+find "app/src/main/assets/tts/$VOICE/espeak-ng-data" -maxdepth 1 -name '*_dict' ! -name en_dict -delete
 log "ready: app/libs/sherpa-onnx.aar, app/src/main/assets/tts/$VOICE"

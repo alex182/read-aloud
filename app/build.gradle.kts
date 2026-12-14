@@ -19,13 +19,20 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // Pixel 8a is arm64; x86_64 is for the emulator.
-        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+        // Pixel 8a is arm64; x86_64 is for the emulator. -Preadaloud.abis=arm64-v8a builds
+        // a phone-only APK (scripts/release.sh does this), which is ~60 MB smaller.
+        val abis = (findProperty("readaloud.abis") as String?) ?: "arm64-v8a,x86_64"
+        ndk { abiFilters += abis.split(",").map { it.trim() } }
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Signed with the debug key until T16 sets up a real one; this build only ever
+            // goes onto the emulator or the user's own phone.
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 

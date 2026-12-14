@@ -2,6 +2,7 @@ package dev.readaloud.ui.reader
 
 import android.graphics.Bitmap
 import android.util.Log
+import dev.readaloud.BuildConfig
 import dev.readaloud.camera.ImageSource
 import dev.readaloud.ocr.OcrEngine
 import dev.readaloud.speech.SentenceSplitter
@@ -150,8 +151,8 @@ class ReaderController(
 
     private fun show(found: String) {
         text = found
-        // scripts/e2e.sh checks this line.
-        Log.i(TAG, "reading: " + found.replace(Regex("\\s+"), " ").take(1000))
+        // scripts/e2e.sh checks this line. Debug builds only: what the user reads stays private.
+        if (BuildConfig.DEBUG) Log.i(TAG, "reading: " + found.replace(Regex("\\s+"), " ").take(1000))
         feedback.earcon(Feedback.Earcon.DONE)
         _ui.value = ReaderUi(phase = ReaderPhase.RESULT, sentences = SentenceSplitter.split(text), speaking = true)
         speaker.speak(text)

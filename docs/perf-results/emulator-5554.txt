@@ -1,0 +1,19 @@
+# sdk_gphone64_x86_64 / Android 17 / 2026-12-14
+voice    threads  load_ms  first_ms  rtf    (4 sentences)
+full          1      394       188  0.076
+full          2      392       124  0.050
+full          4      407        84  0.033
+full/xnnpack  1      397       190  0.077
+full/xnnpack  2      400       125  0.050
+full/xnnpack  4      414        86  0.034
+fp16         fails to load: OfflineTts_newFromFile: Load model from /data/user/0/dev.readaloud/cache/bench-fp16.onnx failed:Type Error: Type (tensor(float16)) of output arg (/enc_p/Cast_1_
+int8          1      786       531  0.202
+int8          2      849       475  0.184
+int8          4      812       426  0.160
+model sizes: full 63.1 MB, fp16 31.8 MB, int8 18.6 MB
+image     size        median_ms  min_ms
+letter    1284x1682         470     456
+medicine  1428x850          240     232
+sign      1236x762          108     104
+menu      1224x1322         206     197
+columns   1618x1324         371     368

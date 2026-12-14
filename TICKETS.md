@@ -144,6 +144,17 @@ It speaks for itself; it does not need TalkBack. OCR and speech run entirely on 
 - **Targets:** cold start < 1.5 s; TTS model ready < 2 s; tap to first spoken word < 2.5 s for a page of text.
 - Try the sherpa-onnx thread count settings and the XNNPACK provider; choose a voice size (int8 / fp16 / full) for the best quality within the targets.
 - A baseline profile for startup.
+- **Done on the emulator (2026-12-14), see docs/perf.md:**
+  - `scripts/bench.sh` measures voice variants × threads and OCR timings.
+  - fp16 doesn't load in sherpa-onnx 1.13.8. int8 is 3–5× slower on x86. XNNPACK makes no difference.
+  - Release build: R8 and arm64-only, via `scripts/release.sh`; 225 MB down to 112 MB.
+  - The espeak-ng data is pruned to English (19 MB down to 1.9 MB on the device).
+  - The recognised text is logged in debug builds only.
+- **Left for the phone (blocked on T16):**
+  - run bench.sh on the Pixel 8a;
+  - choose full or int8 and 2 or 4 threads;
+  - measure cold start and tap-to-speech;
+  - a baseline profile only if start time is near the target.
 
 ### T14 [ ] Hardware keys and headset controls
 - Volume keys while speaking (§0.2). The headset play/pause button pauses and resumes speech through a `MediaSession`.
