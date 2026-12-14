@@ -107,6 +107,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)
+    // On-device TTS; fetched and checksummed by scripts/fetch-models.sh.
+    implementation(files("libs/sherpa-onnx.aar"))
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui.base)

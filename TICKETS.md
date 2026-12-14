@@ -14,7 +14,7 @@ It speaks for itself; it does not need TalkBack. OCR and speech run entirely on 
 ### 0.1 No network, local models only
 - The app manifest does **not** request `INTERNET`. Android then blocks every network call the app or its libraries try to make, so nothing can leave the phone.
 - **OCR:** Google ML Kit Text Recognition v2, *bundled* variant (`com.google.mlkit:text-recognition`). The model ships inside the APK and does not use Play Services downloads. It sits behind an `OcrEngine` interface so an open model can replace it later (T17).
-- **TTS:** [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) running a Piper VITS voice, bundled in the APK. The system `TextToSpeech` service is never used, because it may use the network and its voice varies by device.
+- **TTS:** [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) running a Piper VITS voice, bundled in the APK. It is pinned to 1.13.8, the last 1.x release: 2.0 removed the built-in espeak-ng phonemizer that Piper voices need ([#4055](https://github.com/k2-fsa/sherpa-onnx/pull/4055)). espeak-ng is GPL-3.0, which is fine for personal use but must be revisited before distributing the app. The system `TextToSpeech` service is never used, because it may use the network and its voice varies by device.
 
 ### 0.2 The app speaks for itself (no TalkBack)
 - Every screen announces itself when it opens, for example "Reader. Tap anywhere to read text."
@@ -68,7 +68,7 @@ It speaks for itself; it does not need TalkBack. OCR and speech run entirely on 
 - One Activity, Compose Navigation, and a placeholder Home screen.
 - **Done when:** `./gradlew assembleDebug testDebugUnitTest ktlintCheck` passes, the app runs on the emulator, and a screenshot is saved.
 
-### T4 [~] Local TTS engine (sherpa-onnx and Piper)
+### T4 [x] Local TTS engine (sherpa-onnx and Piper)
 - `scripts/fetch-models.sh` downloads the pinned sherpa-onnx AAR and the default Piper voice, checks their SHA-256 sums, and unpacks them into `app/src/main/assets/tts/`. These files are git-ignored.
 - A `Speaker` interface with `speak(text, interrupt)`, `stop()`, `isSpeaking` as a StateFlow, and speech rate. The `PiperSpeaker` implementation:
   - copies the voice files out of the APK's assets on first run;
@@ -78,7 +78,7 @@ It speaks for itself; it does not need TalkBack. OCR and speech run entirely on 
 - Instrumented test: synthesize "Hello" and check for non-empty audio.
 - **Done when:** the app speaks a welcome line on the emulator. Log the model load time and time to first audio.
 
-### T5 [ ] Self-voicing UI kit
+### T5 [~] Self-voicing UI kit
 - `VoiceButton`: a big block that speaks its label when touched (with a haptic tick), acts according to the activation mode in §0.2, and speaks help on long-press.
 - `ScreenAnnouncer`: speaks a screen's title and hint when the screen opens.
 - `Earcons`: short local tones for "captured", "working", "done" and "error". These are generated with `ToneGenerator`, so no asset files are needed.
