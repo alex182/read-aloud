@@ -1,0 +1,66 @@
+package dev.readaloud.settings
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import dev.readaloud.ui.voice.ActivationMode
+import dev.readaloud.ui.voice.ReadingColors
+import dev.readaloud.ui.voice.VoiceSettings
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private val Context.store: DataStore<Preferences> by preferencesDataStore("settings")
+
+/** Saves [VoiceSettings] on the phone (DataStore). Unknown or missing values fall back to defaults. */
+class SettingsRepository(context: Context) {
+    private val store = context.applicationContext.store
+
+    private object K {
+        val rate = floatPreferencesKey("speech_rate")
+        val textScale = floatPreferencesKey("text_scale")
+        val colors = stringPreferencesKey("reading_colors")
+        val mode = stringPreferencesKey("activation_mode")
+        val haptics = booleanPreferencesKey("haptics")
+        val earcons = booleanPreferencesKey("earcons")
+        val aimingHelp = booleanPreferencesKey("aiming_help")
+        val aimingBeeps = booleanPreferencesKey("aiming_beeps")
+        val autoCapture = booleanPreferencesKey("auto_capture")
+    }
+
+    val settings: Flow<VoiceSettings> =
+        store.data.map { p ->
+            val d = VoiceSettings()
+            VoiceSettings(
+                speechRate = p[K.rate] ?: d.speechRate,
+                textScale = p[K.textScale] ?: d.textScale,
+                readingColors =
+                    p[K.colors]?.let { v -> ReadingColors.entries.firstOrNull { it.name == v } } ?: d.readingColors,
+                activationMode =
+                    p[K.mode]?.let { v -> ActivationMode.entries.firstOrNull { it.name == v } } ?: d.activationMode,
+                haptics = p[K.haptics] ?: d.haptics,
+                earcons = p[K.earcons] ?: d.earcons,
+                aimingHelp = p[K.aimingHelp] ?: d.aimingHelp,
+                aimingBeeps = p[K.aimingBeeps] ?: d.aimingBeeps,
+                autoCapture = p[K.autoCapture] ?: d.autoCapture
+            )
+        }
+
+    suspend fun save(s: VoiceSettings) {
+        store.edit { p ->
+            p[K.rate] = s.speechRate
+            p[K.textScale] = s.textScale
+            p[K.colors] = s.readingColors.name
+            p[K.mode] = s.activationMode.name
+            p[K.haptics] = s.haptics
+            p[K.earcons] = s.earcons
+            p[K.aimingHelp] = s.aimingHelp
+            p[K.aimingBeeps] = s.aimingBeeps
+            p[K.autoCapture] = s.autoCapture
+        }
+    }
+}

@@ -123,15 +123,16 @@ It speaks for itself; it does not need TalkBack. OCR and speech run entirely on 
 - **Done when:** sharing a test image into the app on the emulator reads it.
 - *Done:* "Read a photo" offers **Newest screenshot** and **Newest photo** (so no picker is needed) plus **Choose a file** (Android's picker, which does not speak). PDFs use their text layer on Android 15+ and OCR otherwise. Tested on the emulator via "Open with" (`ACTION_VIEW`). `ACTION_SEND` can't be fully tested from adb, because the shell can't grant ClipData access; real share sheets do.
 
-### T11 [~] Settings screen
+### T11 [x] Settings screen
 - **Speech settings:** speech rate, voice (from the bundled voices), pitch.
 - **Interaction settings:** activation mode, gesture help, volume key control, haptics, earcons.
 - **Display settings:** text size, high-contrast colors (yellow on black / white on black), highlight style.
 - **Reading settings:** auto-capture, aiming beeps, speak punctuation.
 - Saved with DataStore; every value is spoken when it changes.
 - **Done when:** UI tests cover every setting, and screenshots at font scale 1.0 and 2.0 are saved.
+- *Done, with changes:* Settings → three sections of three settings each (Voice and text, Buttons and sounds, Camera). Each setting is one button that says its value and moves to the next value on tap. **Voice** choice moved to T18 (only one voice is bundled). **Pitch** dropped: Piper has no pitch control. **Speak punctuation** dropped. **Volume keys** come with T14.
 
-### T12 [ ] Emulator test harness
+### T12 [~] Emulator test harness
 - `scripts/e2e.sh` starts the emulator, installs the app, runs the instrumented tests and saves screenshots to `docs/screenshots/`.
 - **Feeding images to the "camera":**
   - debug builds get an `ImageSource` override that takes test images through an intent extra;

@@ -14,16 +14,19 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import dev.readaloud.ui.home.HELP_TEXT
 import dev.readaloud.ui.home.HomeScreen
-import dev.readaloud.ui.home.rememberComingSoon
 import dev.readaloud.ui.photo.PhotoScreen
 import dev.readaloud.ui.reader.DocumentScreen
 import dev.readaloud.ui.reader.ReaderScreen
+import dev.readaloud.ui.settings.SettingsScreen
+import dev.readaloud.ui.settings.SettingsSectionScreen
 import kotlinx.coroutines.flow.StateFlow
 
 object Routes {
     const val HOME = "home"
     const val READER = "reader"
     const val PHOTO = "photo"
+    const val SETTINGS = "settings"
+    const val SETTINGS_SECTION = "settings/{section}"
     const val DOCUMENT = "document?uri={uri}&intro={intro}"
 
     fun document(uri: Uri, intro: String?) =
@@ -34,7 +37,6 @@ object Routes {
 @Composable
 fun AppNavigation(app: ReadAloudApp, incoming: StateFlow<Uri?>, onIncomingHandled: () -> Unit) {
     val nav = rememberNavController()
-    val comingSoon = rememberComingSoon()
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) nav.navigate(Routes.document(uri, null)) { popUpTo(Routes.HOME) }
@@ -58,12 +60,29 @@ fun AppNavigation(app: ReadAloudApp, incoming: StateFlow<Uri?>, onIncomingHandle
             HomeScreen(
                 onReadText = { nav.navigate(Routes.READER) { launchSingleTop = true } },
                 onReadPhoto = { nav.navigate(Routes.PHOTO) { launchSingleTop = true } },
-                onSettings = { comingSoon("Settings") },
+                onSettings = { nav.navigate(Routes.SETTINGS) { launchSingleTop = true } },
                 onHelp = { app.speaker.speak(HELP_TEXT) }
             )
         }
         composable(Routes.READER) {
             ReaderScreen(ocr = app.ocr, onBack = { nav.popBackStack() }, imageOverride = app.imageOverride)
+        }
+        composable(Routes.SETTINGS) {
+            SettingsScreen(onSection = { nav.navigate("settings/$it") }, onBack = { nav.popBackStack() })
+        }
+        composable(
+            Routes.SETTINGS_SECTION,
+            arguments = listOf(
+                navArgument("section") {
+                    type = NavType.IntType
+                }
+            )
+        ) { entry ->
+            SettingsSectionScreen(
+                index = entry.arguments?.getInt("section") ?: 0,
+                onChange = app::updateSettings,
+                onBack = { nav.popBackStack() }
+            )
         }
         composable(Routes.PHOTO) {
             PhotoScreen(

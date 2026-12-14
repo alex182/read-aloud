@@ -1,0 +1,140 @@
+package dev.readaloud.settings
+
+import dev.readaloud.ui.voice.ActivationMode
+import dev.readaloud.ui.voice.ReadingColors
+import dev.readaloud.ui.voice.VoiceSettings
+
+/**
+ * Every setting, grouped into sections of at most three so each screen keeps to four big
+ * controls (three settings and Back). A setting is one button: its label says the current
+ * value, and tapping it moves to the next value.
+ */
+object SettingsCatalog {
+    class Item(
+        val name: String,
+        val hint: String,
+        val value: (VoiceSettings) -> String,
+        val next: (VoiceSettings) -> VoiceSettings
+    ) {
+        fun label(s: VoiceSettings) = "$name: ${value(s)}"
+    }
+
+    class Section(val name: String, val hint: String, val items: List<Item>)
+
+    val speeds = listOf(0.75f to "Slow", 1.0f to "Normal", 1.25f to "Fast", 1.5f to "Faster", 2.0f to "Fastest")
+    val textSizes = listOf(1.0f to "Large", 1.3f to "Larger", 1.7f to "Largest")
+
+    private fun <T> nameOf(list: List<Pair<T, String>>, v: T) =
+        list.firstOrNull { it.first == v }?.second ?: list.first().second
+
+    private fun <T> after(list: List<Pair<T, String>>, v: T): T =
+        list[(list.indexOfFirst { it.first == v } + 1).mod(list.size)].first
+
+    private fun onOff(b: Boolean) = if (b) "On" else "Off"
+
+    val sections =
+        listOf(
+            Section(
+                "Voice and text",
+                "How fast I speak, and how the text I read looks.",
+                listOf(
+                    Item(
+                        "Speaking speed",
+                        "Tap to change how fast I speak: slow, normal, fast, faster or fastest.",
+                        { nameOf(speeds, it.speechRate) },
+                        { it.copy(speechRate = after(speeds, it.speechRate)) }
+                    ),
+                    Item(
+                        "Text size",
+                        "Tap to change the size of the text shown while reading: large, larger or largest.",
+                        { nameOf(textSizes, it.textScale) },
+                        { it.copy(textScale = after(textSizes, it.textScale)) }
+                    ),
+                    Item(
+                        "Text colors",
+                        "Tap to switch the text shown while reading between white and yellow, on black.",
+                        {
+                            when (it.readingColors) {
+                                ReadingColors.WHITE_ON_BLACK -> "White on black"
+                                ReadingColors.YELLOW_ON_BLACK -> "Yellow on black"
+                            }
+                        },
+                        {
+                            it.copy(
+                                readingColors =
+                                    if (it.readingColors == ReadingColors.WHITE_ON_BLACK) {
+                                        ReadingColors.YELLOW_ON_BLACK
+                                    } else {
+                                        ReadingColors.WHITE_ON_BLACK
+                                    }
+                            )
+                        }
+                    )
+                )
+            ),
+            Section(
+                "Buttons and sounds",
+                "How buttons work, and the vibrations and sounds they make.",
+                listOf(
+                    Item(
+                        "Buttons",
+                        "Tap to switch between: tap a button to use it; or touch a button to hear it and double tap to use it.",
+                        {
+                            when (it.activationMode) {
+                                ActivationMode.TAP -> "Tap to use"
+                                ActivationMode.DOUBLE_TAP -> "Double tap to use"
+                            }
+                        },
+                        {
+                            it.copy(
+                                activationMode =
+                                    if (it.activationMode ==
+                                        ActivationMode.TAP
+                                    ) {
+                                        ActivationMode.DOUBLE_TAP
+                                    } else {
+                                        ActivationMode.TAP
+                                    }
+                            )
+                        }
+                    ),
+                    Item(
+                        "Vibration",
+                        "Tap to turn vibration on or off when you touch buttons.",
+                        { onOff(it.haptics) },
+                        { it.copy(haptics = !it.haptics) }
+                    ),
+                    Item(
+                        "Sounds",
+                        "Tap to turn the short beeps on or off, like the beep when a picture is taken.",
+                        { onOff(it.earcons) },
+                        { it.copy(earcons = !it.earcons) }
+                    )
+                )
+            ),
+            Section(
+                "Camera",
+                "Help with aiming the camera, and taking the picture by itself.",
+                listOf(
+                    Item(
+                        "Aiming help",
+                        "Tap to turn spoken aiming help on or off, like Move up or Move closer.",
+                        { onOff(it.aimingHelp) },
+                        { it.copy(aimingHelp = !it.aimingHelp) }
+                    ),
+                    Item(
+                        "Aiming beep",
+                        "Tap to turn the aiming beep on or off. The beep gets higher the more text the camera sees.",
+                        { onOff(it.aimingBeeps) },
+                        { it.copy(aimingBeeps = !it.aimingBeeps) }
+                    ),
+                    Item(
+                        "Auto picture",
+                        "Tap to turn auto picture on or off. When on, the picture is taken by itself once the text is in view and still.",
+                        { onOff(it.autoCapture) },
+                        { it.copy(autoCapture = !it.autoCapture) }
+                    )
+                )
+            )
+        )
+}

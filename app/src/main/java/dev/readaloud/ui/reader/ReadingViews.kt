@@ -18,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.readaloud.ui.theme.Palette
 import dev.readaloud.ui.theme.toColor
+import dev.readaloud.ui.voice.LocalVoiceSettings
+import dev.readaloud.ui.voice.ReadingColors
 import dev.readaloud.ui.voice.ScreenGestures
 import dev.readaloud.ui.voice.Swipe
 import dev.readaloud.ui.voice.voiceTarget
@@ -65,6 +67,17 @@ fun ResultArea(controller: ReaderController, ui: ReaderUi, modifier: Modifier = 
 /** The recognized text, large, with the sentence being read highlighted and kept in view. */
 @Composable
 fun SentenceList(ui: ReaderUi) {
+    val settings = LocalVoiceSettings.current
+    val base = MaterialTheme.typography.bodyLarge
+    val style = base.copy(
+        fontSize = base.fontSize * settings.textScale,
+        lineHeight =
+            base.lineHeight * settings.textScale
+    )
+    val yellow = settings.readingColors == ReadingColors.YELLOW_ON_BLACK
+    // Yellow text gets a white highlight; white text a yellow one. Both are black-on-light, 7:1+.
+    val textColor = if (yellow) Palette.YELLOW else Palette.WHITE
+    val highlight = if (yellow) Palette.WHITE else Palette.HIGHLIGHT_BG
     val list = rememberLazyListState()
     LaunchedEffect(ui.current) { if (ui.current in ui.sentences.indices) list.animateScrollToItem(ui.current) }
     LazyColumn(state = list, modifier = Modifier.fillMaxSize().padding(16.dp)) {
@@ -72,14 +85,14 @@ fun SentenceList(ui: ReaderUi) {
             val on = i == ui.current
             Text(
                 s,
-                style = MaterialTheme.typography.bodyLarge,
-                color = (if (on) Palette.HIGHLIGHT_FG else Palette.WHITE).toColor(),
+                style = style,
+                color = (if (on) Palette.HIGHLIGHT_FG else textColor).toColor(),
                 modifier =
                     Modifier
                         .fillMaxWidth()
                         .padding(vertical = 4.dp)
                         .background(
-                            (if (on) Palette.HIGHLIGHT_BG else Palette.BLACK).toColor(),
+                            (if (on) highlight else Palette.BLACK).toColor(),
                             RoundedCornerShape(8.dp)
                         )
                         .padding(8.dp)

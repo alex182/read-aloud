@@ -4,11 +4,21 @@ import android.app.Application
 import dev.readaloud.camera.ImageSource
 import dev.readaloud.ocr.MlKitOcrEngine
 import dev.readaloud.ocr.OcrEngine
+import dev.readaloud.settings.SettingsRepository
 import dev.readaloud.speech.PiperSpeaker
 import dev.readaloud.speech.Speaker
 import dev.readaloud.ui.voice.DeviceFeedback
 import dev.readaloud.ui.voice.Feedback
 import dev.readaloud.ui.voice.VoiceSettings
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 
 class ReadAloudApp : Application() {
     /** Created at startup so the voice model loads while the first screen draws. */
@@ -23,13 +33,32 @@ class ReadAloudApp : Application() {
     @Volatile
     var imageOverride: ImageSource? = null
 
-    /** Replaced by DataStore-backed settings in T11. */
-    @Volatile
-    var settings = VoiceSettings()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private lateinit var repository: SettingsRepository
+    private val _settings = MutableStateFlow(VoiceSettings())
+
+    /** The current settings; the UI reads them through LocalVoiceSettings. */
+    val settingsFlow: StateFlow<VoiceSettings> = _settings.asStateFlow()
+    val settings: VoiceSettings get() = _settings.value
 
     override fun onCreate() {
         super.onCreate()
+        repository = SettingsRepository(this)
+        // A small file: read it before the first screen, so it never draws with the wrong settings.
+        val saved = runBlocking { repository.settings.first() }
         speaker = PiperSpeaker(this)
         feedback = DeviceFeedback(this) { settings }
+        apply(saved)
+    }
+
+    /** Applies [s] at once (so the next words are already at the new speed) and saves it. */
+    fun updateSettings(s: VoiceSettings) {
+        apply(s)
+        scope.launch { repository.save(s) }
+    }
+
+    private fun apply(s: VoiceSettings) {
+        _settings.value = s
+        speaker.rate = s.speechRate
     }
 }

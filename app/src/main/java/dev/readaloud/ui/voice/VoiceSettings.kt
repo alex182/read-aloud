@@ -15,8 +15,19 @@ enum class ActivationMode {
     DOUBLE_TAP
 }
 
-/** Behavior settings the UI kit reads. Persisted by T11; defaults here. */
+/** Colors of the text being read. */
+enum class ReadingColors {
+    WHITE_ON_BLACK,
+    YELLOW_ON_BLACK
+}
+
+/** All user settings (TICKETS.md 0.4). Saved by SettingsRepository; defaults here. */
 data class VoiceSettings(
+    /** Speech rate multiplier: 1.0 is normal. */
+    val speechRate: Float = 1.0f,
+    /** Size of the text being read, times the theme's body size. */
+    val textScale: Float = 1.0f,
+    val readingColors: ReadingColors = ReadingColors.WHITE_ON_BLACK,
     val activationMode: ActivationMode = ActivationMode.TAP,
     val haptics: Boolean = true,
     val earcons: Boolean = true,

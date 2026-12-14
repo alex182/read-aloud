@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import dev.readaloud.camera.ImageSource
 import dev.readaloud.ui.theme.ReadAloudTheme
@@ -47,10 +49,11 @@ class MainActivity : ComponentActivity() {
             }
         }
         setContent {
+            val settings by app.settingsFlow.collectAsState()
             CompositionLocalProvider(
                 LocalSpeaker provides app.speaker,
                 LocalFeedback provides app.feedback,
-                LocalVoiceSettings provides app.settings
+                LocalVoiceSettings provides settings
             ) {
                 ReadAloudTheme {
                     // Surface sets LocalContentColor to onBackground (white); without it text defaults to black.

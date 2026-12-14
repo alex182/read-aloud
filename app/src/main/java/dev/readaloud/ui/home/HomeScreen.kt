@@ -13,7 +13,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import dev.readaloud.ui.theme.Dimens
 import dev.readaloud.ui.voice.ActivationMode
-import dev.readaloud.ui.voice.LocalSpeaker
 import dev.readaloud.ui.voice.LocalVoiceSettings
 import dev.readaloud.ui.voice.VoiceButton
 import dev.readaloud.ui.voice.VoiceScreen
@@ -88,9 +87,3 @@ const val HELP_TEXT =
         "and tap anywhere on the screen. While I am reading, swipe down to stop, swipe up to start again, " +
         "and swipe left or right to go back or forward one sentence. You can also press volume down to stop. " +
         "Everything stays on your phone: Read Aloud never uses the internet."
-
-@Composable
-fun rememberComingSoon(): (String) -> Unit {
-    val speaker = LocalSpeaker.current
-    return { name -> speaker.speak("$name is not ready yet.") }
-}

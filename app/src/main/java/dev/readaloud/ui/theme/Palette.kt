@@ -38,6 +38,7 @@ object Palette {
             Triple("muted on surface", MUTED, SURFACE),
             Triple("white on active surface", WHITE, SURFACE_ACTIVE),
             Triple("yellow on active surface", YELLOW, SURFACE_ACTIVE),
-            Triple("highlight", HIGHLIGHT_FG, HIGHLIGHT_BG)
+            Triple("highlight", HIGHLIGHT_FG, HIGHLIGHT_BG),
+            Triple("highlight with yellow text setting", BLACK, WHITE)
         )
 }
