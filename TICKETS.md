@@ -78,7 +78,7 @@ It speaks for itself; it does not need TalkBack. OCR and speech run entirely on 
 - Instrumented test: synthesize "Hello" and check for non-empty audio.
 - **Done when:** the app speaks a welcome line on the emulator. Log the model load time and time to first audio.
 
-### T5 [~] Self-voicing UI kit
+### T5 [x] Self-voicing UI kit
 - `VoiceButton`: a big block that speaks its label when touched (with a haptic tick), acts according to the activation mode in §0.2, and speaks help on long-press.
 - `ScreenAnnouncer`: speaks a screen's title and hint when the screen opens.
 - `Earcons`: short local tones for "captured", "working", "done" and "error". These are generated with `ToneGenerator`, so no asset files are needed.
@@ -86,7 +86,7 @@ It speaks for itself; it does not need TalkBack. OCR and speech run entirely on 
 - Compose UI tests for touch-speaks, the activation modes and long-press help, using a fake `Speaker`.
 - **Done when:** the Home screen uses the kit, the tests pass, and a screenshot is saved.
 
-### T6 [ ] Camera
+### T6 [~] Camera
 - CameraX `Preview` and `ImageCapture`, with the back camera filling the screen.
 - **Permission flow, spoken:** explain why the camera is needed, request it, and if it is denied, speak how to allow it in Settings and offer a large button that opens the system settings.
 - Flashlight toggle (spoken "Light on" / "Light off").

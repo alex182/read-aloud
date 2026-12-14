@@ -1,0 +1,235 @@
+package dev.readaloud.ui.voice
+
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** A control the screen's own touch handling can find, speak and activate. */
+class VoiceTarget internal constructor() {
+    var label: String = ""
+        internal set
+    var hint: String? = null
+        internal set
+    internal var bounds: Rect = Rect.Zero
+    internal var onActivate: () -> Unit = {}
+}
+
+/** The targets on one VoiceScreen, and which one has focus (shown with a white outline). */
+class VoiceTargets {
+    private val targets = LinkedHashMap<Any, VoiceTarget>()
+    var focused by mutableStateOf<VoiceTarget?>(null)
+        internal set
+
+    internal fun add(key: Any, t: VoiceTarget) {
+        targets[key] = t
+    }
+
+    internal fun remove(key: Any) {
+        targets.remove(key)?.let { if (focused === it) focused = null }
+    }
+
+    /** Topmost (last added) target containing [p], in root coordinates. */
+    internal fun hit(p: Offset): VoiceTarget? = targets.values.lastOrNull { it.bounds.contains(p) }
+}
+
+val LocalVoiceTargets = staticCompositionLocalOf { VoiceTargets() }
+
+/**
+ * Makes this element a self-voicing control: found by touch exploration, activated per
+ * [ActivationMode], and exposed to TalkBack as a button with the same label and actions.
+ */
+@Composable
+fun Modifier.voiceTarget(label: String, hint: String? = null, onActivate: () -> Unit): Modifier {
+    val targets = LocalVoiceTargets.current
+    val speaker = LocalSpeaker.current
+    val key = remember { Any() }
+    val target = remember { VoiceTarget() }
+    SideEffect {
+        target.label = label
+        target.hint = hint
+        target.onActivate = onActivate
+    }
+    DisposableEffect(targets) {
+        targets.add(key, target)
+        onDispose { targets.remove(key) }
+    }
+    return this
+        .onGloballyPositioned { target.bounds = it.boundsInRoot() }
+        .semantics(mergeDescendants = true) {
+            contentDescription = label
+            role = Role.Button
+            onClick(label) {
+                onActivate()
+                true
+            }
+            if (hint != null) {
+                onLongClick("Help") {
+                    speaker.speak(hint)
+                    true
+                }
+            }
+        }
+}
+
+/**
+ * A screen that speaks for itself. When it opens it says [title] and [hint]. All touch handling
+ * is here, at screen level, so sliding a finger across the screen speaks each control it reaches
+ * (explore by touch, without TalkBack).
+ *
+ * Gestures, in both activation modes:
+ * - Rest a finger on a control: its name after 200 ms, its help after [VoiceSettings.helpHoldMillis].
+ * - Slide: each control the finger reaches is focused and its name spoken. Lifting does nothing.
+ *
+ * [ActivationMode.TAP]: a quick tap (shorter than the long-press timeout, no sliding) acts.
+ *
+ * [ActivationMode.DOUBLE_TAP]: a quick tap focuses a control and speaks it, but only once the
+ * double-tap window has passed; a second tap inside the window instead acts on the control that
+ * was focused before, wherever it lands (as TalkBack does).
+ */
+@Composable
+fun VoiceScreen(title: String, hint: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val speaker = LocalSpeaker.current
+    val feedback = LocalFeedback.current
+    val settings by rememberUpdatedState(LocalVoiceSettings.current)
+    val targets = remember { VoiceTargets() }
+    val scope = rememberCoroutineScope()
+    var origin by remember { mutableStateOf(Offset.Zero) }
+
+    LaunchedEffect(title) { speaker.speak("$title. $hint") }
+
+    fun focusAndSpeak(t: VoiceTarget) {
+        if (targets.focused !== t) feedback.haptic(Feedback.Haptic.TICK)
+        targets.focused = t
+        speaker.speak(t.label)
+    }
+
+    Box(
+        modifier
+            .onGloballyPositioned { origin = it.positionInRoot() }
+            .pointerInput(targets) {
+                // Kept across gestures, for double taps.
+                var lastTapUp: Long? = null
+                var pendingFocus: Job? = null
+
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val mode = settings.activationMode
+                    val window = viewConfiguration.doubleTapTimeoutMillis
+                    val secondTap =
+                        mode == ActivationMode.DOUBLE_TAP &&
+                            lastTapUp?.let { down.uptimeMillis - it < window } == true
+                    if (secondTap) pendingFocus?.cancel()
+
+                    var current = targets.hit(down.position + origin)
+                    if (current != null && !secondTap) {
+                        feedback.haptic(Feedback.Haptic.TICK)
+                        if (mode == ActivationMode.TAP) targets.focused = current
+                    }
+                    var spoken = false
+                    var moved = false
+                    var helped = false
+
+                    // Time since touch-down: from event times while the finger moves, and from
+                    // 50 ms timeouts while it rests (no events arrive then).
+                    var elapsed = 0L
+                    while (true) {
+                        val event = withTimeoutOrNull(50) { awaitPointerEvent() }
+                        val change = event?.changes?.firstOrNull { it.id == down.id }
+                        if (event != null && change == null) break
+                        elapsed = if (change != null) change.uptimeMillis - down.uptimeMillis else elapsed + 50
+
+                        if (change != null && !change.pressed) {
+                            val isTap = !moved && !helped && elapsed < viewConfiguration.longPressTimeoutMillis
+                            val tapped = current
+                            when {
+                                !isTap -> lastTapUp = null
+
+                                mode == ActivationMode.TAP -> tapped?.let { activate(it, feedback) }
+
+                                secondTap -> {
+                                    lastTapUp = null
+                                    targets.focused?.let { activate(it, feedback) }
+                                }
+
+                                else -> {
+                                    lastTapUp = change.uptimeMillis
+                                    if (tapped != null && !spoken) {
+                                        pendingFocus =
+                                            scope.launch {
+                                                delay(window)
+                                                focusAndSpeak(tapped)
+                                            }
+                                    }
+                                }
+                            }
+                            break
+                        }
+
+                        if (change != null) {
+                            if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                                moved = true
+                            }
+                            val t = targets.hit(change.position + origin)
+                            if (moved && t !== current) {
+                                current = t
+                                if (t != null) {
+                                    focusAndSpeak(t)
+                                    spoken = true
+                                }
+                            }
+                        }
+
+                        val t = current
+                        if (t != null && !moved && !secondTap) {
+                            if (!spoken && elapsed >= NAME_AFTER_MS) {
+                                focusAndSpeak(t)
+                                spoken = true
+                            }
+                            if (!helped && elapsed >= settings.helpHoldMillis) {
+                                helped = true
+                                feedback.haptic(Feedback.Haptic.LONG)
+                                speaker.speak(t.hint ?: t.label)
+                            }
+                        }
+                    }
+                }
+            }
+    ) {
+        CompositionLocalProvider(LocalVoiceTargets provides targets) { content() }
+    }
+}
+
+private fun activate(t: VoiceTarget, feedback: Feedback) {
+    feedback.haptic(Feedback.Haptic.CLICK)
+    t.onActivate()
+}
+
+private const val NAME_AFTER_MS = 200L
