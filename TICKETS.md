@@ -46,21 +46,21 @@ It speaks for itself; it does not need TalkBack. OCR and speech run entirely on 
 
 ## Tickets
 
-### T1 [ ] Repo and dev container
+### T1 [x] Repo and dev container
 - `docker/Dockerfile`: Ubuntu 24.04, JDK 21, Android cmdline-tools, platform 37.2, build-tools 37.0.0, emulator, API 37 x86_64 system image.
 - `docker/docker-compose.yml`: a `dev` service with `/dev/kvm` and the host's kvm group id, the repo mounted at `/workspace`, and named volumes for the Gradle cache and AVDs.
 - `scripts/host-check.sh` checks KVM, Docker and disk space, and writes `docker/.env` with the host ids.
 - `scripts/lib.sh` provides `in_dev`, which re-runs a script inside the container when it is started on the host.
 - **Done when:** `docker compose build dev` succeeds, and `emulator -accel-check` in the container reports KVM.
 
-### T2 [ ] Pixel 8a emulator
+### T2 [x] Pixel 8a emulator
 - `scripts/emu-create.sh` creates the AVD `pixel_8a`, using the `pixel_8a` hardware profile if the SDK has one. Otherwise it sets 1080×2400 at 430 dpi by hand.
 - `scripts/emu-start.sh` runs it headless, waits for boot and turns animations off. `scripts/emu-stop.sh` shuts it down.
 - `scripts/emu-screenshot.sh` writes a PNG to stdout.
 - `scripts/app-install.sh` builds and installs the app on the emulator only; it refuses any serial that isn't `emulator-*`.
 - **Done when:** the emulator boots in the container and a home-screen screenshot is saved.
 
-### T3 [ ] Android project skeleton
+### T3 [x] Android project skeleton
 - Gradle wrapper; AGP 9.x; Kotlin 2.5; Compose BOM; version catalog; ktlint.
 - Package `dev.readaloud`, `minSdk 31`, `targetSdk 37`, arm64-v8a and x86_64 ABIs only.
 - `AndroidManifest.xml` has **no `INTERNET` permission**, and a unit test fails the build if one is ever added.
@@ -68,7 +68,7 @@ It speaks for itself; it does not need TalkBack. OCR and speech run entirely on 
 - One Activity, Compose Navigation, and a placeholder Home screen.
 - **Done when:** `./gradlew assembleDebug testDebugUnitTest ktlintCheck` passes, the app runs on the emulator, and a screenshot is saved.
 
-### T4 [ ] Local TTS engine (sherpa-onnx and Piper)
+### T4 [~] Local TTS engine (sherpa-onnx and Piper)
 - `scripts/fetch-models.sh` downloads the pinned sherpa-onnx AAR and the default Piper voice, checks their SHA-256 sums, and unpacks them into `app/src/main/assets/tts/`. These files are git-ignored.
 - A `Speaker` interface with `speak(text, interrupt)`, `stop()`, `isSpeaking` as a StateFlow, and speech rate. The `PiperSpeaker` implementation:
   - copies the voice files out of the APK's assets on first run;
