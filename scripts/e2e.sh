@@ -16,6 +16,8 @@ mkdir -p "$OUT"
 fail=0
 
 scripts/emu-start.sh
+# A release build (other signing key) left by release-smoke.sh would block installing.
+"${A[@]}" uninstall dev.readaloud >/dev/null 2>&1 || true
 if [ "${1:-}" != "--skip-tests" ]; then
   log "unit tests + ktlint"
   ./gradlew -q --console=plain ktlintCheck testDebugUnitTest

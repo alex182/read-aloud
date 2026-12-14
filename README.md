@@ -18,7 +18,9 @@ scripts/emu-screenshot.sh > shot.png
 scripts/e2e.sh                                         # lint, unit + device tests, scripted run-through
 VARIANT=release scripts/app-install.sh                 # the R8 build, on the emulator
 scripts/bench.sh                                       # voice/OCR timings -> docs/perf.md
-scripts/release.sh                                     # phone APK (arm64, R8); builds only
+scripts/make-keystore.sh                               # once: release signing key (git-ignored; back it up)
+scripts/release.sh                                     # phone APK (arm64, R8, release key); builds only
+scripts/release-smoke.sh                               # the R8 release build, exercised on the emulator
 ```
 
 Scripts re-run themselves inside the container when started on the host.

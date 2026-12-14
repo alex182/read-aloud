@@ -186,6 +186,13 @@ It speaks for itself; it does not need TalkBack. OCR and speech run entirely on 
 ### T16 [ ] Release build and install on the Pixel 8a
 - A release signing config with a local keystore (git-ignored), R8, and a size check on the APK.
 - Install on the user's real Pixel 8a **only after the user says so**.
+- *Build side done (2026-12-14):*
+  - `scripts/make-keystore.sh` makes the release key: `keystore/release.jks` and `keystore.properties`, both git-ignored. **Back them up.**
+  - Release builds check APK size against a budget: 125 MB for the phone build, currently 112 MB.
+  - `scripts/release-smoke.sh` checks the real R8 build on the emulator:
+    - it caught a crash on start: R8 stripped ML Kit's reflective constructors (now kept in proguard-rules.pro);
+    - it also showed that `in_dev` dropped env vars like `VARIANT`, so the earlier "release" checks had really run the debug build. Fixed in lib.sh.
+- **Left:** install on the phone, run bench.sh there, and check TalkBack double-tap. The user installs with host `adb install`.
 
 ### T17 [ ] Open OCR model (optional)
 - Test PaddleOCR PP-OCRv5 mobile (det + rec) running through ONNX Runtime, as a fully open `OcrEngine`.

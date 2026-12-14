@@ -11,7 +11,12 @@ in_dev() {
     "${COMPOSE[@]}" up -d dev >/dev/null 2>&1
     local rel="${0#"$REPO_ROOT"/}"
     case "$0" in /*) ;; *) rel="$(realpath --relative-to="$REPO_ROOT" "$0")" ;; esac
-    exec "${COMPOSE[@]}" exec -T dev "/workspace/$rel" "$@"
+    # Settings scripts take from the environment, e.g. VARIANT=release scripts/app-install.sh.
+    local envs=() v
+    for v in VARIANT NO_LAUNCH ANDROID_SERIAL AVD_NAME SYSTEM_IMAGE GPU MIN_FREE_GB; do
+      [ -n "${!v+x}" ] && envs+=(-e "$v=${!v}")
+    done
+    exec "${COMPOSE[@]}" exec -T "${envs[@]}" dev "/workspace/$rel" "$@"
   fi
 }
 

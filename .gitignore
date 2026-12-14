@@ -16,3 +16,5 @@ app/src/main/assets/tts/
 docs/screenshots/e2e/
 docs/perf-results/*/
 third_party/bench/
+keystore.properties
+keystore/

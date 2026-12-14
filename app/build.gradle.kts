@@ -1,4 +1,5 @@
 import com.android.build.api.artifact.SingleArtifact
+import java.util.Properties
 
 // AGP 9 built-in Kotlin: no org.jetbrains.kotlin.android plugin here.
 plugins {
@@ -25,14 +26,29 @@ android {
         ndk { abiFilters += abis.split(",").map { it.trim() } }
     }
 
+    // The release key: keystore.properties + keystore/ at the repo root, both git-ignored,
+    // made once by scripts/make-keystore.sh. Without them release builds use the debug key.
+    val keystoreProps = rootProject.file("keystore.properties")
+    val releaseSigning =
+        if (keystoreProps.exists()) {
+            val p = Properties().apply { keystoreProps.inputStream().use { load(it) } }
+            signingConfigs.create("release") {
+                storeFile = rootProject.file(p.getProperty("storeFile"))
+                storePassword = p.getProperty("storePassword")
+                keyAlias = p.getProperty("keyAlias")
+                keyPassword = p.getProperty("keyPassword")
+            }
+        } else {
+            logger.warn("keystore.properties not found: release build signed with the debug key")
+            signingConfigs.getByName("debug")
+        }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Signed with the debug key until T16 sets up a real one; this build only ever
-            // goes onto the emulator or the user's own phone.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = releaseSigning
         }
     }
 
@@ -94,6 +110,30 @@ abstract class CheckNoNetworkPermission : DefaultTask() {
     }
 }
 
+/** Fails the build if an APK is over the size budget (T16): catches a model or ABI slipping in. */
+abstract class CheckApkSize : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val apkDir: DirectoryProperty
+
+    @get:Input
+    abstract val maxMegabytes: Property<Int>
+
+    @TaskAction
+    fun check() {
+        val apks = apkDir.get().asFile.walk().filter { it.extension == "apk" }.toList()
+        for (apk in apks) {
+            val mb = apk.length() / 1_000_000.0
+            logger.lifecycle("APK size: ${apk.name} %.1f MB (budget ${maxMegabytes.get()} MB)".format(mb))
+            if (mb > maxMegabytes.get()) {
+                throw GradleException(
+                    "${apk.name} is %.1f MB, over the ${maxMegabytes.get()} MB budget (docs/perf.md)".format(mb)
+                )
+            }
+        }
+    }
+}
+
 androidComponents {
     onVariants { variant ->
         val name = variant.name.replaceFirstChar { it.uppercase() }
@@ -103,6 +143,16 @@ androidComponents {
                 report.set(layout.buildDirectory.file("reports/no-network/${variant.name}.txt"))
             }
         tasks.matching { it.name == "assemble$name" || it.name == "check" }.configureEach { dependsOn(task) }
+        if (variant.buildType == "release") {
+            val sizeCheck =
+                tasks.register<CheckApkSize>("check${name}ApkSize") {
+                    apkDir.set(variant.artifacts.get(SingleArtifact.APK))
+                    // Phone build (arm64 only) is ~112 MB; both ABIs ~160 MB.
+                    val phoneOnly = (findProperty("readaloud.abis") as String?)?.trim() == "arm64-v8a"
+                    maxMegabytes.set(if (phoneOnly) 125 else 175)
+                }
+            tasks.matching { it.name == "assemble$name" }.configureEach { finalizedBy(sizeCheck) }
+        }
     }
 }
 
