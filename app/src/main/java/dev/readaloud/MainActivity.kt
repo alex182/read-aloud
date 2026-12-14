@@ -1,6 +1,8 @@
 package dev.readaloud
 
+import android.content.Intent
 import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -16,12 +18,28 @@ import dev.readaloud.ui.theme.ReadAloudTheme
 import dev.readaloud.ui.voice.LocalFeedback
 import dev.readaloud.ui.voice.LocalSpeaker
 import dev.readaloud.ui.voice.LocalVoiceSettings
+import kotlinx.coroutines.flow.MutableStateFlow
 
 class MainActivity : ComponentActivity() {
+    /** A picture or PDF shared with the app or opened with it. */
+    private val incoming = MutableStateFlow<Uri?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        incoming.value = fileFrom(intent)
+    }
+
+    private fun fileFrom(intent: Intent?): Uri? = when (intent?.action) {
+        Intent.ACTION_SEND -> intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+        Intent.ACTION_VIEW -> intent.data
+        else -> null
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application as ReadAloudApp
+        if (savedInstanceState == null) incoming.value = fileFrom(intent)
         if (BuildConfig.DEBUG) {
             // Emulator testing: am start ... --es test_image /path/in/app/external/files.png
             intent.getStringExtra("test_image")?.let { path ->
@@ -38,7 +56,7 @@ class MainActivity : ComponentActivity() {
                     // Surface sets LocalContentColor to onBackground (white); without it text defaults to black.
                     Surface(Modifier.fillMaxSize()) {
                         Box(Modifier.safeDrawingPadding()) {
-                            AppNavigation(app)
+                            AppNavigation(app, incoming) { incoming.value = null }
                         }
                     }
                 }

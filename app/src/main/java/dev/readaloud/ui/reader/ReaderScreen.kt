@@ -146,25 +146,7 @@ fun ReaderContent(
 ) {
     val ui by controller.ui.collectAsState()
     val result = ui.phase == ReaderPhase.RESULT
-    val gestures =
-        remember(controller) {
-            ScreenGestures(
-                onSwipe = { dir ->
-                    if (controller.ui.value.phase != ReaderPhase.RESULT) {
-                        false
-                    } else {
-                        when (dir) {
-                            Swipe.LEFT -> controller.previous()
-                            Swipe.RIGHT -> controller.next()
-                            Swipe.DOWN -> controller.stop()
-                            Swipe.UP -> controller.restart()
-                        }
-                        true
-                    }
-                },
-                onTwoFingerTap = { controller.togglePause() }
-            )
-        }
+    val gestures = rememberReadingGestures(controller)
     VoiceScreen(
         title = if (result) "Text" else "Reader",
         hint =
@@ -189,21 +171,7 @@ fun ReaderContent(
                     .clip(shape)
                     .border(Dimens.border, Palette.YELLOW.toColor(), shape)
             if (result) {
-                Box(
-                    area.voiceTarget(
-                        label = if (ui.speaking) {
-                            "Pause"
-                        } else if (ui.finished) {
-                            "Read again"
-                        } else {
-                            "Resume"
-                        },
-                        hint =
-                            "Tap to pause or resume. Swipe right for the next sentence, left for the previous one. " +
-                                "Swipe down to stop, up to start again.",
-                        onActivate = { controller.togglePause() }
-                    )
-                ) { SentenceList(ui) }
+                ResultArea(controller, ui, area)
             } else {
                 Box(
                     area.voiceTarget(
@@ -260,32 +228,6 @@ fun ReaderContent(
                     modifier = Modifier.weight(1f).fillMaxSize()
                 )
             }
-        }
-    }
-}
-
-/** The recognized text, large, with the sentence being read highlighted and kept in view. */
-@Composable
-private fun SentenceList(ui: ReaderUi) {
-    val list = rememberLazyListState()
-    LaunchedEffect(ui.current) { if (ui.current in ui.sentences.indices) list.animateScrollToItem(ui.current) }
-    LazyColumn(state = list, modifier = Modifier.fillMaxSize().padding(16.dp)) {
-        itemsIndexed(ui.sentences) { i, s ->
-            val on = i == ui.current
-            Text(
-                s,
-                style = MaterialTheme.typography.bodyLarge,
-                color = (if (on) Palette.HIGHLIGHT_FG else Palette.WHITE).toColor(),
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp)
-                        .background(
-                            (if (on) Palette.HIGHLIGHT_BG else Palette.BLACK).toColor(),
-                            RoundedCornerShape(8.dp)
-                        )
-                        .padding(8.dp)
-            )
         }
     }
 }

@@ -32,7 +32,9 @@ data class ReaderUi(
     val sentences: List<String> = emptyList(),
     val current: Int = 0,
     val speaking: Boolean = false,
-    val finished: Boolean = false
+    val finished: Boolean = false,
+    /** While working on a document: "Page 2 of 5". */
+    val progress: String? = null
 )
 
 /**
@@ -112,12 +114,45 @@ class ReaderController(
                     fail(noTextHint(bitmap))
                     return@launch
                 }
-                text = result.text
-                feedback.earcon(Feedback.Earcon.DONE)
-                _ui.value =
-                    ReaderUi(phase = ReaderPhase.RESULT, sentences = SentenceSplitter.split(text), speaking = true)
-                speaker.speak(text)
+                show(result.text)
             }
+    }
+
+    /**
+     * Reads text that [load] produces (a photo, a PDF). [load] may report progress, which is
+     * shown and, for slow documents, spoken ("Page 2 of 5").
+     */
+    fun readDocument(intro: String?, load: suspend (progress: (String) -> Unit) -> String) {
+        speaker.stop()
+        _ui.value = ReaderUi(phase = ReaderPhase.WORKING)
+        if (intro != null) speaker.speak(intro)
+        job =
+            scope.launch {
+                val text =
+                    try {
+                        load { p ->
+                            _ui.update { it.copy(progress = p) }
+                            if (!speaker.state.value.speaking) speaker.speak(p)
+                        }
+                    } catch (t: Throwable) {
+                        if (t is kotlinx.coroutines.CancellationException) throw t
+                        Log.e(TAG, "document failed", t)
+                        fail("This file could not be opened.")
+                        return@launch
+                    }
+                if (text.isBlank()) {
+                    fail("No text found in this file.")
+                    return@launch
+                }
+                show(text)
+            }
+    }
+
+    private fun show(found: String) {
+        text = found
+        feedback.earcon(Feedback.Earcon.DONE)
+        _ui.value = ReaderUi(phase = ReaderPhase.RESULT, sentences = SentenceSplitter.split(text), speaking = true)
+        speaker.speak(text)
     }
 
     private fun fail(message: String) {

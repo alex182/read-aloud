@@ -1,40 +1,95 @@
 package dev.readaloud
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import dev.readaloud.ui.home.HELP_TEXT
 import dev.readaloud.ui.home.HomeScreen
 import dev.readaloud.ui.home.rememberComingSoon
+import dev.readaloud.ui.photo.PhotoScreen
+import dev.readaloud.ui.reader.DocumentScreen
 import dev.readaloud.ui.reader.ReaderScreen
+import kotlinx.coroutines.flow.StateFlow
 
 object Routes {
     const val HOME = "home"
     const val READER = "reader"
+    const val PHOTO = "photo"
+    const val DOCUMENT = "document?uri={uri}&intro={intro}"
+
+    fun document(uri: Uri, intro: String?) =
+        "document?uri=${Uri.encode(uri.toString())}&intro=${Uri.encode(intro ?: "")}"
 }
 
+/** [incoming] is a file shared with, or opened in, the app; it's read as soon as it arrives. */
 @Composable
-fun AppNavigation(app: ReadAloudApp) {
+fun AppNavigation(app: ReadAloudApp, incoming: StateFlow<Uri?>, onIncomingHandled: () -> Unit) {
     val nav = rememberNavController()
     val comingSoon = rememberComingSoon()
+    val picker =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) nav.navigate(Routes.document(uri, null)) { popUpTo(Routes.HOME) }
+        }
+    LaunchedEffect(incoming) {
+        incoming.collect { uri ->
+            if (uri != null) {
+                nav.navigate(Routes.document(uri, null)) { popUpTo(Routes.HOME) }
+                onIncomingHandled()
+            }
+        }
+    }
     // No transition animations (TICKETS.md 0.3).
     NavHost(
         navController = nav,
         startDestination = Routes.HOME,
-        enterTransition = { androidx.compose.animation.EnterTransition.None },
-        exitTransition = { androidx.compose.animation.ExitTransition.None }
+        enterTransition = { EnterTransition.None },
+        exitTransition = { ExitTransition.None }
     ) {
         composable(Routes.HOME) {
             HomeScreen(
                 onReadText = { nav.navigate(Routes.READER) { launchSingleTop = true } },
-                onReadPhoto = { comingSoon("Read a photo") },
+                onReadPhoto = { nav.navigate(Routes.PHOTO) { launchSingleTop = true } },
                 onSettings = { comingSoon("Settings") },
                 onHelp = { app.speaker.speak(HELP_TEXT) }
             )
         }
         composable(Routes.READER) {
             ReaderScreen(ocr = app.ocr, onBack = { nav.popBackStack() }, imageOverride = app.imageOverride)
+        }
+        composable(Routes.PHOTO) {
+            PhotoScreen(
+                onOpen = { uri, intro -> nav.navigate(Routes.document(uri, intro)) },
+                onBack = { nav.popBackStack() }
+            )
+        }
+        composable(
+            Routes.DOCUMENT,
+            arguments =
+                listOf(
+                    navArgument("uri") { type = NavType.StringType },
+                    navArgument("intro") {
+                        type = NavType.StringType
+                        defaultValue = ""
+                    }
+                )
+        ) { entry ->
+            val uri = Uri.parse(entry.arguments?.getString("uri"))
+            DocumentScreen(
+                uri = uri,
+                intro = entry.arguments?.getString("intro")?.takeIf { it.isNotEmpty() },
+                ocr = app.ocr,
+                onChooseAnother = { picker.launch(arrayOf("image/*", "application/pdf")) },
+                onBack = { nav.popBackStack() }
+            )
         }
     }
 }

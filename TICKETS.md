@@ -117,12 +117,13 @@ It speaks for itself; it does not need TalkBack. OCR and speech run entirely on 
 - A beep that rises in pitch as more text fills the frame (a setting).
 - Measure the frame rate and battery use on a real device. *(Moved to T13: the emulator's virtual camera can't be aimed at text, so live frames were only tested as "No text"; the advice was tested on real OCR of cropped and shrunk images.)*
 
-### T10 [~] Read from photos, files and share
+### T10 [x] Read from photos, files and share
 - Open an image from the system picker, or accept `ACTION_SEND` / `ACTION_VIEW` for `image/*` (screenshots, photos from other apps).
 - Read PDFs page by page using `PdfRenderer` and OCR.
 - **Done when:** sharing a test image into the app on the emulator reads it.
+- *Done:* "Read a photo" offers **Newest screenshot** and **Newest photo** (so no picker is needed) plus **Choose a file** (Android's picker, which does not speak). PDFs use their text layer on Android 15+ and OCR otherwise. Tested on the emulator via "Open with" (`ACTION_VIEW`). `ACTION_SEND` can't be fully tested from adb, because the shell can't grant ClipData access; real share sheets do.
 
-### T11 [ ] Settings screen
+### T11 [~] Settings screen
 - **Speech settings:** speech rate, voice (from the bundled voices), pitch.
 - **Interaction settings:** activation mode, gesture help, volume key control, haptics, earcons.
 - **Display settings:** text size, high-contrast colors (yellow on black / white on black), highlight style.

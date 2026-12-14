@@ -1,0 +1,55 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+2 0 obj
+<< /Length 115 >>
+stream
+BT
+/F1 18 Tf
+72 720 Td
+24 TL
+(Water bill for November.) Tj T*
+(The amount due is 42 dollars and 10 cents.) Tj T*
+ET
+endstream
+endobj
+3 0 obj
+<< /Type /Page /Parent 6 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R >> >> /Contents 2 0 R >>
+endobj
+4 0 obj
+<< /Length 106 >>
+stream
+BT
+/F1 18 Tf
+72 720 Td
+24 TL
+(Please pay by December 20.) Tj T*
+(Thank you for being a customer.) Tj T*
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 6 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R >> >> /Contents 4 0 R >>
+endobj
+6 0 obj
+<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>
+endobj
+7 0 obj
+<< /Type /Catalog /Pages 6 0 R >>
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000009 00000 n 
+0000000079 00000 n 
+0000000245 00000 n 
+0000000371 00000 n 
+0000000528 00000 n 
+0000000654 00000 n 
+0000000717 00000 n 
+trailer
+<< /Size 8 /Root 7 0 R >>
+startxref
+766
+%%EOF

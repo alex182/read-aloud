@@ -1,0 +1,111 @@
+package dev.readaloud.ui.reader
+
+import android.net.Uri
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import dev.readaloud.document.DocumentLoader
+import dev.readaloud.ocr.OcrEngine
+import dev.readaloud.ui.theme.Dimens
+import dev.readaloud.ui.theme.Palette
+import dev.readaloud.ui.theme.toColor
+import dev.readaloud.ui.voice.VoiceButton
+import dev.readaloud.ui.voice.VoiceScreen
+import dev.readaloud.ui.voice.voiceTarget
+
+/**
+ * Reads a file: a picture or a PDF, from "Read a photo", a share, or "Open with". Starts reading
+ * as soon as it opens; [intro] is said first ("Reading the screenshot from 5 minutes ago").
+ */
+@Composable
+fun DocumentScreen(uri: Uri, intro: String?, ocr: OcrEngine, onChooseAnother: () -> Unit, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val controller = rememberReaderController(ocr)
+    val ui by controller.ui.collectAsState()
+    val load = { controller.readDocument(intro) { progress -> DocumentLoader(context, ocr).load(uri, progress) } }
+    LaunchedEffect(uri) { load() }
+
+    VoiceScreen(
+        title = "Document",
+        hint = "",
+        modifier = Modifier.fillMaxSize(),
+        gestures = rememberReadingGestures(controller),
+        announce = false
+    ) {
+        Column(
+            Modifier.fillMaxSize().padding(Dimens.screenPadding),
+            verticalArrangement = Arrangement.spacedBy(Dimens.gap)
+        ) {
+            val shape = RoundedCornerShape(20.dp)
+            val area =
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .clip(shape)
+                    .border(Dimens.border, Palette.YELLOW.toColor(), shape)
+            when (ui.phase) {
+                ReaderPhase.RESULT -> ResultArea(controller, ui, area)
+
+                ReaderPhase.WORKING ->
+                    Box(area, contentAlignment = Alignment.Center) {
+                        Text(
+                            ui.progress ?: "Reading…",
+                            style = MaterialTheme.typography.headlineLarge,
+                            color = Palette.YELLOW.toColor(),
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                        )
+                    }
+
+                // Failed (the reason was spoken): offer to try again.
+                ReaderPhase.AIMING ->
+                    Box(
+                        area.voiceTarget(label = "Try again", hint = "Reads the same file again.", onActivate = load),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            "Try again",
+                            style = MaterialTheme.typography.headlineLarge,
+                            color = Palette.YELLOW.toColor()
+                        )
+                    }
+            }
+            Row(Modifier.fillMaxWidth().height(120.dp), horizontalArrangement = Arrangement.spacedBy(Dimens.gap)) {
+                VoiceButton(
+                    label = "Another",
+                    hint = "Choose another picture or file to read.",
+                    onActivate = onChooseAnother,
+                    modifier = Modifier.weight(1f).fillMaxSize()
+                )
+                VoiceButton(
+                    label = "Back",
+                    hint = "Goes back.",
+                    onActivate = onBack,
+                    modifier = Modifier.weight(1f).fillMaxSize()
+                )
+            }
+        }
+    }
+}
