@@ -10,9 +10,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import dev.readaloud.ui.home.HELP_TEXT
-import dev.readaloud.ui.home.HomeScreen
-import dev.readaloud.ui.home.rememberComingSoon
 import dev.readaloud.ui.theme.ReadAloudTheme
 import dev.readaloud.ui.voice.LocalFeedback
 import dev.readaloud.ui.voice.LocalSpeaker
@@ -33,13 +30,7 @@ class MainActivity : ComponentActivity() {
                     // Surface sets LocalContentColor to onBackground (white); without it text defaults to black.
                     Surface(Modifier.fillMaxSize()) {
                         Box(Modifier.safeDrawingPadding()) {
-                            val comingSoon = rememberComingSoon()
-                            HomeScreen(
-                                onReadText = { comingSoon("Read text") },
-                                onReadPhoto = { comingSoon("Read a photo") },
-                                onSettings = { comingSoon("Settings") },
-                                onHelp = { app.speaker.speak(HELP_TEXT) }
-                            )
+                            AppNavigation(app)
                         }
                     }
                 }

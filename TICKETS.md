@@ -86,13 +86,13 @@ It speaks for itself; it does not need TalkBack. OCR and speech run entirely on 
 - Compose UI tests for touch-speaks, the activation modes and long-press help, using a fake `Speaker`.
 - **Done when:** the Home screen uses the kit, the tests pass, and a screenshot is saved.
 
-### T6 [~] Camera
+### T6 [x] Camera
 - CameraX `Preview` and `ImageCapture`, with the back camera filling the screen.
 - **Permission flow, spoken:** explain why the camera is needed, request it, and if it is denied, speak how to allow it in Settings and offer a large button that opens the system settings.
 - Flashlight toggle (spoken "Light on" / "Light off").
 - **Done when:** the camera preview shows on the emulator (virtual scene) and a screenshot is saved.
 
-### T7 [ ] OCR engine
+### T7 [~] OCR engine
 - An `OcrEngine` interface: `recognize(bitmap, rotation) → OcrResult(blocks, lines, text)`. `MlKitOcrEngine` uses the bundled Latin recognizer.
 - **Reading order:** sort blocks top to bottom, then left to right; merge column fragments; drop lines that are only noise.
 - Measure each run and log the time.
@@ -134,7 +134,7 @@ It speaks for itself; it does not need TalkBack. OCR and speech run entirely on 
 - `scripts/e2e.sh` starts the emulator, installs the app, runs the instrumented tests and saves screenshots to `docs/screenshots/`.
 - **Feeding images to the "camera":**
   - debug builds get an `ImageSource` override that takes test images through an intent extra;
-  - the emulator's virtual scene camera is used for preview screenshots.
+  - the emulator's virtual scene camera is used for preview screenshots. `adb emu virtualscene-image wall|table <png>` puts an image into the scene; aiming the scene's camera at it (through the rotation sensors) is still to be worked out.
 - Compose accessibility checks (`enableAccessibilityChecks`) in UI tests.
 
 ### T13 [ ] Performance on the Pixel 8a

@@ -107,6 +107,12 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.camera.core)
+    implementation(libs.camera.camera2)
+    implementation(libs.camera.lifecycle)
+    implementation(libs.camera.view)
+    // On-device OCR, model bundled in the APK.
+    implementation(libs.mlkit.text.recognition)
     // On-device TTS; fetched and checksummed by scripts/fetch-models.sh.
     implementation(files("libs/sherpa-onnx.aar"))
 
