@@ -43,6 +43,25 @@ class SettingsCatalogTest {
     }
 
     @Test
+    fun keysCycleThroughEveryCombination() {
+        val keys = items.first { it.name == "Keys" }
+        var s = VoiceSettings()
+        val seen = (1..4).map {
+            s = keys.next(s)
+            Triple(keys.value(s), s.volumeKeys, s.headsetButton)
+        }
+        assertEquals(
+            listOf(
+                Triple("Volume keys only", true, false),
+                Triple("Headset only", false, true),
+                Triple("Off", false, false),
+                Triple("Volume and headset", true, true)
+            ),
+            seen
+        )
+    }
+
+    @Test
     fun labelsAreUnique() {
         val names = items.map { it.name } + SettingsCatalog.sections.map { it.name }
         assertEquals(names.size, names.toSet().size)

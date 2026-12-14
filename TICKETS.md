@@ -156,9 +156,17 @@ It speaks for itself; it does not need TalkBack. OCR and speech run entirely on 
   - measure cold start and tap-to-speech;
   - a baseline profile only if start time is near the target.
 
-### T14 [ ] Hardware keys and headset controls
+### T14 [x] Hardware keys and headset controls
 - Volume keys while speaking (§0.2). The headset play/pause button pauses and resumes speech through a `MediaSession`.
 - Each can be turned off in Settings.
+- *Done, with changes:*
+  - **Volume keys:** while speaking, Volume Down **pauses** (so reading can resume) rather than stopping, and Volume Up repeats the current sentence.
+    - **Holding** either key changes the volume, so the user can still adjust it mid-sentence.
+    - When the app is quiet, the keys work as normal and control speech/media volume, not the ringer.
+    - During screen announcements, Volume Down stops and Volume Up is plain volume.
+  - **Headset:** play/pause toggles reading. Next/previous (e.g. a double-press on the headset) move by sentence. Shown on the emulator via `cmd media_session dispatch`.
+  - **Settings:** to keep three per section, Vibration and Sounds became one "Feedback" button, and "Keys" has four values (volume and headset / volume only / headset only / off). The section is now "Buttons and keys".
+  - Logic in `controls/HardwareKeys.kt`, unit-tested.
 
 ### T15 [ ] Coexisting with TalkBack
 - Detect touch exploration or TalkBack through `AccessibilityManager`. While it is on, stop self-voicing and use live regions for results.

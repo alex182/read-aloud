@@ -1,7 +1,9 @@
 package dev.readaloud
 
 import android.app.Application
+import android.media.AudioManager
 import dev.readaloud.camera.ImageSource
+import dev.readaloud.controls.HardwareKeys
 import dev.readaloud.ocr.MlKitOcrEngine
 import dev.readaloud.ocr.OcrEngine
 import dev.readaloud.settings.SettingsRepository
@@ -26,6 +28,8 @@ class ReadAloudApp : Application() {
         private set
     lateinit var feedback: Feedback
         private set
+    lateinit var keys: HardwareKeys
+        private set
 
     val ocr: OcrEngine by lazy { MlKitOcrEngine() }
 
@@ -48,6 +52,11 @@ class ReadAloudApp : Application() {
         val saved = runBlocking { repository.settings.first() }
         speaker = PiperSpeaker(this)
         feedback = DeviceFeedback(this) { settings }
+        val audio = getSystemService(AudioManager::class.java)
+        keys = HardwareKeys(speaker, { settings }) { direction ->
+            val adjust = if (direction > 0) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER
+            audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, adjust, AudioManager.FLAG_SHOW_UI)
+        }
         apply(saved)
     }
 

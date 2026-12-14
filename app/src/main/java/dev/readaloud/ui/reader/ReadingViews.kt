@@ -48,6 +48,7 @@ fun rememberReadingGestures(controller: ReaderController): ScreenGestures = reme
 /** The text being read, as one big control: tap to pause, resume, or read again. */
 @Composable
 fun ResultArea(controller: ReaderController, ui: ReaderUi, modifier: Modifier = Modifier) {
+    val keys = if (LocalVoiceSettings.current.volumeKeys) " Volume down pauses, volume up repeats the sentence." else ""
     Box(
         modifier.voiceTarget(
             label =
@@ -58,7 +59,7 @@ fun ResultArea(controller: ReaderController, ui: ReaderUi, modifier: Modifier = 
                 },
             hint =
                 "Tap to pause or resume. Swipe right for the next sentence, left for the previous one. " +
-                    "Swipe down to stop, up to start again.",
+                    "Swipe down to stop, up to start again." + keys,
             onActivate = { controller.togglePause() }
         )
     ) { SentenceList(ui) }

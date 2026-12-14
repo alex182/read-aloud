@@ -1,6 +1,7 @@
 package dev.readaloud.ui.voice
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import dev.readaloud.controls.HardwareKeys
 import dev.readaloud.speech.Speaker
 import dev.readaloud.speech.SpeechState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,6 +38,10 @@ data class VoiceSettings(
     val aimingBeeps: Boolean = false,
     /** Take the picture by itself once text is fully in view and steady. */
     val autoCapture: Boolean = false,
+    /** While speaking: Volume Down pauses, Volume Up repeats the sentence; holding one changes the volume. */
+    val volumeKeys: Boolean = true,
+    /** The headset (or Bluetooth) play/pause button pauses and resumes reading. */
+    val headsetButton: Boolean = true,
     /** How long a finger rests on a control before its help is spoken. */
     val helpHoldMillis: Long = 700
 )
@@ -54,3 +59,6 @@ val LocalSpeaker =
             override fun stop() = Unit
         }
     }
+
+/** Volume keys and headset buttons; null in tests and previews. */
+val LocalHardwareKeys = staticCompositionLocalOf<HardwareKeys?> { null }

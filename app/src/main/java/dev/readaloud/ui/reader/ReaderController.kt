@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.util.Log
 import dev.readaloud.BuildConfig
 import dev.readaloud.camera.ImageSource
+import dev.readaloud.controls.PlaybackControls
 import dev.readaloud.ocr.OcrEngine
 import dev.readaloud.speech.SentenceSplitter
 import dev.readaloud.speech.Speaker
@@ -47,7 +48,7 @@ class ReaderController(
     private val ocr: OcrEngine,
     private val feedback: Feedback,
     private val scope: CoroutineScope
-) {
+) : PlaybackControls {
     private val _ui = MutableStateFlow(ReaderUi())
     val ui: StateFlow<ReaderUi> = _ui.asStateFlow()
     private var text = ""
@@ -165,7 +166,7 @@ class ReaderController(
     }
 
     /** Tap on the text: pause, resume, or (when finished) start again. */
-    fun togglePause() {
+    override fun togglePause() {
         val u = _ui.value
         if (u.phase != ReaderPhase.RESULT) return
         when {
@@ -175,7 +176,7 @@ class ReaderController(
         }
     }
 
-    fun pause() {
+    override fun pause() {
         if (_ui.value.speaking) {
             stopping = true
             speaker.stop()
@@ -189,9 +190,15 @@ class ReaderController(
         speaker.speak("Stopped.")
     }
 
-    fun next() = step(+1)
+    override val reading: Boolean get() = _ui.value.phase == ReaderPhase.RESULT
 
-    fun previous() = step(-1)
+    override fun next() = step(+1)
+
+    override fun previous() = step(-1)
+
+    override fun repeat() {
+        if (reading) from(_ui.value.current)
+    }
 
     fun restart() = from(0)
 

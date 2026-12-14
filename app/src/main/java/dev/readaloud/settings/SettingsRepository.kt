@@ -27,6 +27,8 @@ class SettingsRepository(context: Context) {
         val mode = stringPreferencesKey("activation_mode")
         val haptics = booleanPreferencesKey("haptics")
         val earcons = booleanPreferencesKey("earcons")
+        val volumeKeys = booleanPreferencesKey("volume_keys")
+        val headsetButton = booleanPreferencesKey("headset_button")
         val aimingHelp = booleanPreferencesKey("aiming_help")
         val aimingBeeps = booleanPreferencesKey("aiming_beeps")
         val autoCapture = booleanPreferencesKey("auto_capture")
@@ -44,6 +46,8 @@ class SettingsRepository(context: Context) {
                     p[K.mode]?.let { v -> ActivationMode.entries.firstOrNull { it.name == v } } ?: d.activationMode,
                 haptics = p[K.haptics] ?: d.haptics,
                 earcons = p[K.earcons] ?: d.earcons,
+                volumeKeys = p[K.volumeKeys] ?: d.volumeKeys,
+                headsetButton = p[K.headsetButton] ?: d.headsetButton,
                 aimingHelp = p[K.aimingHelp] ?: d.aimingHelp,
                 aimingBeeps = p[K.aimingBeeps] ?: d.aimingBeeps,
                 autoCapture = p[K.autoCapture] ?: d.autoCapture
@@ -58,6 +62,8 @@ class SettingsRepository(context: Context) {
             p[K.mode] = s.activationMode.name
             p[K.haptics] = s.haptics
             p[K.earcons] = s.earcons
+            p[K.volumeKeys] = s.volumeKeys
+            p[K.headsetButton] = s.headsetButton
             p[K.aimingHelp] = s.aimingHelp
             p[K.aimingBeeps] = s.aimingBeeps
             p[K.autoCapture] = s.autoCapture

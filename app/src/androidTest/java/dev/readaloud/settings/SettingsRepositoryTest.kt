@@ -27,6 +27,8 @@ class SettingsRepositoryTest {
                     activationMode = ActivationMode.DOUBLE_TAP,
                     haptics = false,
                     earcons = false,
+                    volumeKeys = false,
+                    headsetButton = false,
                     aimingHelp = false,
                     aimingBeeps = true,
                     autoCapture = true

@@ -32,6 +32,29 @@ object SettingsCatalog {
 
     private fun onOff(b: Boolean) = if (b) "On" else "Off"
 
+    /**
+     * Two on/off settings in one button, so a section keeps to three buttons. [names] are for
+     * both on, first only, second only, both off; taps go through them in that order.
+     */
+    private fun switches(
+        name: String,
+        hint: String,
+        names: List<String>,
+        get: (VoiceSettings) -> Pair<Boolean, Boolean>,
+        set: (VoiceSettings, Boolean, Boolean) -> VoiceSettings
+    ): Item {
+        val states = listOf(true to true, true to false, false to true, false to false)
+        return Item(
+            name,
+            hint,
+            { names[states.indexOf(get(it))] },
+            {
+                val (a, b) = states[(states.indexOf(get(it)) + 1) % states.size]
+                set(it, a, b)
+            }
+        )
+    }
+
     val sections =
         listOf(
             Section(
@@ -73,8 +96,8 @@ object SettingsCatalog {
                 )
             ),
             Section(
-                "Buttons and sounds",
-                "How buttons work, and the vibrations and sounds they make.",
+                "Buttons and keys",
+                "How buttons, volume keys and the headset button work, and the vibrations and sounds they make.",
                 listOf(
                     Item(
                         "Buttons",
@@ -98,17 +121,21 @@ object SettingsCatalog {
                             )
                         }
                     ),
-                    Item(
-                        "Vibration",
-                        "Tap to turn vibration on or off when you touch buttons.",
-                        { onOff(it.haptics) },
-                        { it.copy(haptics = !it.haptics) }
+                    switches(
+                        "Feedback",
+                        "Tap to choose what happens when you touch a button: vibration and sounds, vibration only, sounds only, or neither.",
+                        listOf("Vibration and sounds", "Vibration only", "Sounds only", "Off"),
+                        { it.haptics to it.earcons },
+                        { s, a, b -> s.copy(haptics = a, earcons = b) }
                     ),
-                    Item(
-                        "Sounds",
-                        "Tap to turn the short beeps on or off, like the beep when a picture is taken.",
-                        { onOff(it.earcons) },
-                        { it.copy(earcons = !it.earcons) }
+                    switches(
+                        "Keys",
+                        "While I am reading, Volume Down pauses and Volume Up repeats the sentence. " +
+                            "Hold a volume key to change the volume. The headset button pauses and plays. " +
+                            "Tap to choose: volume keys and headset, volume keys only, headset only, or neither.",
+                        listOf("Volume and headset", "Volume keys only", "Headset only", "Off"),
+                        { it.volumeKeys to it.headsetButton },
+                        { s, a, b -> s.copy(volumeKeys = a, headsetButton = b) }
                     )
                 )
             ),

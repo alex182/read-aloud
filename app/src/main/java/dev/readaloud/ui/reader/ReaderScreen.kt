@@ -49,6 +49,7 @@ import dev.readaloud.ui.theme.Palette
 import dev.readaloud.ui.theme.toColor
 import dev.readaloud.ui.voice.ButtonRow
 import dev.readaloud.ui.voice.LocalFeedback
+import dev.readaloud.ui.voice.LocalHardwareKeys
 import dev.readaloud.ui.voice.LocalSpeaker
 import dev.readaloud.ui.voice.LocalVoiceSettings
 import dev.readaloud.ui.voice.ScreenGestures
@@ -128,8 +129,15 @@ fun rememberReaderController(ocr: OcrEngine): ReaderController {
     val speaker = LocalSpeaker.current
     val feedback = LocalFeedback.current
     val scope = rememberCoroutineScope()
+    val keys = LocalHardwareKeys.current
     val controller = remember { ReaderController(speaker, ocr, feedback, scope) }
-    DisposableEffect(controller) { onDispose { speaker.stop() } }
+    DisposableEffect(controller) {
+        keys?.controls = controller
+        onDispose {
+            if (keys?.controls === controller) keys.controls = null
+            speaker.stop()
+        }
+    }
     return controller
 }
 

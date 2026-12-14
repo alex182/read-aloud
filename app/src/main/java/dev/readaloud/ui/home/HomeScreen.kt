@@ -85,5 +85,6 @@ fun HomeScreen(
 const val HELP_TEXT =
     "Read Aloud reads printed text out loud. Choose Read text, hold your phone about a foot above the page, " +
         "and tap anywhere on the screen. While I am reading, swipe down to stop, swipe up to start again, " +
-        "and swipe left or right to go back or forward one sentence. You can also press volume down to stop. " +
+        "and swipe left or right to go back or forward one sentence. Volume down pauses and volume up repeats the " +
+        "sentence; hold a volume key to change the volume. A headset button pauses and plays. " +
         "Everything stays on your phone: Read Aloud never uses the internet."
