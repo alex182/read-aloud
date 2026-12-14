@@ -50,6 +50,7 @@ import dev.readaloud.ui.theme.toColor
 import dev.readaloud.ui.voice.ButtonRow
 import dev.readaloud.ui.voice.LocalFeedback
 import dev.readaloud.ui.voice.LocalHardwareKeys
+import dev.readaloud.ui.voice.LocalReadingSpeaker
 import dev.readaloud.ui.voice.LocalSpeaker
 import dev.readaloud.ui.voice.LocalVoiceSettings
 import dev.readaloud.ui.voice.ScreenGestures
@@ -126,11 +127,12 @@ fun ReaderScreen(ocr: OcrEngine, onBack: () -> Unit, imageOverride: ImageSource?
 
 @Composable
 fun rememberReaderController(ocr: OcrEngine): ReaderController {
-    val speaker = LocalSpeaker.current
+    val voice = LocalSpeaker.current
+    val speaker = LocalReadingSpeaker.current ?: voice
     val feedback = LocalFeedback.current
     val scope = rememberCoroutineScope()
     val keys = LocalHardwareKeys.current
-    val controller = remember { ReaderController(speaker, ocr, feedback, scope) }
+    val controller = remember { ReaderController(speaker, ocr, feedback, scope, voice) }
     DisposableEffect(controller) {
         keys?.controls = controller
         onDispose {

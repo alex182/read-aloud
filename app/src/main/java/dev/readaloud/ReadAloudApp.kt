@@ -9,8 +9,11 @@ import dev.readaloud.ocr.OcrEngine
 import dev.readaloud.settings.SettingsRepository
 import dev.readaloud.speech.PiperSpeaker
 import dev.readaloud.speech.Speaker
+import dev.readaloud.ui.voice.Announcer
 import dev.readaloud.ui.voice.DeviceFeedback
 import dev.readaloud.ui.voice.Feedback
+import dev.readaloud.ui.voice.InterfaceVoice
+import dev.readaloud.ui.voice.ScreenReaderMonitor
 import dev.readaloud.ui.voice.VoiceSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +33,13 @@ class ReadAloudApp : Application() {
         private set
     lateinit var keys: HardwareKeys
         private set
+
+    /** The app's own messages: [speaker], or the screen reader's live region while one is on. */
+    lateinit var voice: Speaker
+        private set
+    lateinit var screenReader: ScreenReaderMonitor
+        private set
+    val announcer = Announcer()
 
     val ocr: OcrEngine by lazy { MlKitOcrEngine() }
 
@@ -52,6 +62,8 @@ class ReadAloudApp : Application() {
         val saved = runBlocking { repository.settings.first() }
         speaker = PiperSpeaker(this)
         feedback = DeviceFeedback(this) { settings }
+        screenReader = ScreenReaderMonitor(this)
+        voice = InterfaceVoice(speaker, { screenReader.active.value }, announcer)
         val audio = getSystemService(AudioManager::class.java)
         keys = HardwareKeys(speaker, { settings }) { direction ->
             val adjust = if (direction > 0) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER

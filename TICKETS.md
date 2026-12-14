@@ -168,9 +168,20 @@ It speaks for itself; it does not need TalkBack. OCR and speech run entirely on 
   - **Settings:** to keep three per section, Vibration and Sounds became one "Feedback" button, and "Keys" has four values (volume and headset / volume only / headset only / off). The section is now "Buttons and keys".
   - Logic in `controls/HardwareKeys.kt`, unit-tested.
 
-### T15 [ ] Coexisting with TalkBack
+### T15 [x] Coexisting with TalkBack
 - Detect touch exploration or TalkBack through `AccessibilityManager`. While it is on, stop self-voicing and use live regions for results.
 - Test with TalkBack turned on in the emulator.
+- *Done:*
+  - `ScreenReaderMonitor` watches touch exploration. While it is on:
+    - screens set `paneTitle` (TalkBack announces them) instead of speaking;
+    - the screen-level touch handler steps aside;
+    - every interface message (help, setting values, aiming hints, "Paused.", errors) goes through `InterfaceVoice` to a polite live region.
+  - **The recognised text is still read by the app's own Piper voice.** That is the point of the app, and reading long text through TalkBack is clumsy. Volume keys and headset work as before.
+  - The reader's swipes are TalkBack custom actions on the text: next, previous, repeat sentence, start again, stop.
+  - Tested:
+    - `ScreenReaderModeTest`;
+    - with real TalkBack on the emulator: no app speech on screens, focus starts on the first button, and a shared photo is read by Piper.
+  - Double-tap gestures through TalkBack can't be injected from adb. That check is left for the phone (T16).
 
 ### T16 [ ] Release build and install on the Pixel 8a
 - A release signing config with a local keystore (git-ignored), R8, and a size check on the APK.

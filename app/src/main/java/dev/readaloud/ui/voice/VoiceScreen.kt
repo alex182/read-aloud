@@ -22,10 +22,13 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -68,7 +71,13 @@ val LocalVoiceTargets = staticCompositionLocalOf { VoiceTargets() }
  * [ActivationMode], and exposed to TalkBack as a button with the same label and actions.
  */
 @Composable
-fun Modifier.voiceTarget(label: String, hint: String? = null, onActivate: () -> Unit): Modifier {
+fun Modifier.voiceTarget(
+    label: String,
+    hint: String? = null,
+    /** Extra named actions, offered by TalkBack's actions menu in place of screen gestures. */
+    actions: List<Pair<String, () -> Unit>> = emptyList(),
+    onActivate: () -> Unit
+): Modifier {
     val targets = LocalVoiceTargets.current
     val speaker = LocalSpeaker.current
     val key = remember { Any() }
@@ -95,6 +104,14 @@ fun Modifier.voiceTarget(label: String, hint: String? = null, onActivate: () -> 
                 onLongClick("Help") {
                     speaker.speak(hint)
                     true
+                }
+            }
+            if (actions.isNotEmpty()) {
+                customActions = actions.map { (name, run) ->
+                    CustomAccessibilityAction(name) {
+                        run()
+                        true
+                    }
                 }
             }
         }
@@ -132,7 +149,9 @@ fun VoiceScreen(
     val scope = rememberCoroutineScope()
     var origin by remember { mutableStateOf(Offset.Zero) }
 
-    LaunchedEffect(title) { if (announce) speaker.speak("$title. $hint") }
+    // With TalkBack on, TalkBack announces the screen (paneTitle) and handles all touch.
+    val screenReader = LocalScreenReader.current
+    LaunchedEffect(title) { if (announce && !screenReader) speaker.speak("$title. $hint") }
 
     fun focusAndSpeak(t: VoiceTarget) {
         if (targets.focused !== t) feedback.haptic(Feedback.Haptic.TICK)
@@ -140,10 +159,11 @@ fun VoiceScreen(
         speaker.speak(t.label)
     }
 
-    Box(
-        modifier
-            .onGloballyPositioned { origin = it.positionInRoot() }
-            .pointerInput(targets) {
+    val touch =
+        if (screenReader) {
+            Modifier.semantics { paneTitle = title }
+        } else {
+            Modifier.pointerInput(targets) {
                 // Kept across gestures, for double taps.
                 var lastTapUp: Long? = null
                 var pendingFocus: Job? = null
@@ -258,7 +278,8 @@ fun VoiceScreen(
                     }
                 }
             }
-    ) {
+        }
+    Box(modifier.onGloballyPositioned { origin = it.positionInRoot() }.then(touch)) {
         CompositionLocalProvider(LocalVoiceTargets provides targets) { content() }
     }
 }

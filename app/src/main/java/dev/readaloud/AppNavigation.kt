@@ -61,7 +61,7 @@ fun AppNavigation(app: ReadAloudApp, incoming: StateFlow<Uri?>, onIncomingHandle
                 onReadText = { nav.navigate(Routes.READER) { launchSingleTop = true } },
                 onReadPhoto = { nav.navigate(Routes.PHOTO) { launchSingleTop = true } },
                 onSettings = { nav.navigate(Routes.SETTINGS) { launchSingleTop = true } },
-                onHelp = { app.speaker.speak(HELP_TEXT) }
+                onHelp = { app.voice.speak(HELP_TEXT) }
             )
         }
         composable(Routes.READER) {

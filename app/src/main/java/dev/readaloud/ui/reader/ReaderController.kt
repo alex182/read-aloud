@@ -47,7 +47,9 @@ class ReaderController(
     private val speaker: Speaker,
     private val ocr: OcrEngine,
     private val feedback: Feedback,
-    private val scope: CoroutineScope
+    private val scope: CoroutineScope,
+    /** Short messages ("Paused."); defaults to [speaker]. With TalkBack on they go to TalkBack. */
+    private val voice: Speaker = speaker
 ) : PlaybackControls {
     private val _ui = MutableStateFlow(ReaderUi())
     val ui: StateFlow<ReaderUi> = _ui.asStateFlow()
@@ -81,7 +83,7 @@ class ReaderController(
 
     fun read(source: ImageSource) {
         if (_ui.value.phase == ReaderPhase.WORKING) {
-            speaker.speak("Still working.")
+            voice.speak("Still working.")
             return
         }
         speaker.stop()
@@ -90,7 +92,7 @@ class ReaderController(
             scope.launch {
                 val slow = launch {
                     delay(2_000)
-                    speaker.speak("One moment.")
+                    voice.speak("One moment.")
                 }
                 val bitmap =
                     try {
@@ -127,14 +129,14 @@ class ReaderController(
     fun readDocument(intro: String?, load: suspend (progress: (String) -> Unit) -> String) {
         speaker.stop()
         _ui.value = ReaderUi(phase = ReaderPhase.WORKING)
-        if (intro != null) speaker.speak(intro)
+        if (intro != null) voice.speak(intro)
         job =
             scope.launch {
                 val text =
                     try {
                         load { p ->
                             _ui.update { it.copy(progress = p) }
-                            if (!speaker.state.value.speaking) speaker.speak(p)
+                            if (!speaker.state.value.speaking) voice.speak(p)
                         }
                     } catch (t: Throwable) {
                         if (t is kotlinx.coroutines.CancellationException) throw t
@@ -162,7 +164,7 @@ class ReaderController(
     private fun fail(message: String) {
         feedback.earcon(Feedback.Earcon.ERROR)
         _ui.value = ReaderUi(phase = ReaderPhase.AIMING)
-        speaker.speak(message)
+        voice.speak(message)
     }
 
     /** Tap on the text: pause, resume, or (when finished) start again. */
@@ -180,14 +182,14 @@ class ReaderController(
         if (_ui.value.speaking) {
             stopping = true
             speaker.stop()
-            speaker.speak("Paused.")
+            voice.speak("Paused.")
         }
     }
 
     fun stop() {
         stopping = true
         speaker.stop()
-        speaker.speak("Stopped.")
+        voice.speak("Stopped.")
     }
 
     override val reading: Boolean get() = _ui.value.phase == ReaderPhase.RESULT
@@ -216,7 +218,7 @@ class ReaderController(
                 feedback.earcon(Feedback.Earcon.ERROR)
                 stopping = true
                 speaker.stop()
-                speaker.speak("End of text.")
+                voice.speak("End of text.")
                 _ui.update { it.copy(current = it.sentences.lastIndex, speaking = false, finished = true) }
             }
 

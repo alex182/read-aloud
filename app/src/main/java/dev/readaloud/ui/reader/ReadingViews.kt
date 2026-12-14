@@ -60,6 +60,13 @@ fun ResultArea(controller: ReaderController, ui: ReaderUi, modifier: Modifier = 
             hint =
                 "Tap to pause or resume. Swipe right for the next sentence, left for the previous one. " +
                     "Swipe down to stop, up to start again." + keys,
+            actions = listOf(
+                "Next sentence" to { controller.next() },
+                "Previous sentence" to { controller.previous() },
+                "Repeat sentence" to { controller.repeat() },
+                "Start again" to { controller.restart() },
+                "Stop" to { controller.stop() }
+            ),
             onActivate = { controller.togglePause() }
         )
     ) { SentenceList(ui) }
