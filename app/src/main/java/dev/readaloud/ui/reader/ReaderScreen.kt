@@ -1,5 +1,7 @@
 package dev.readaloud.ui.reader
 
+import android.os.SystemClock
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,12 +39,16 @@ import androidx.compose.ui.unit.dp
 import dev.readaloud.camera.CameraHandle
 import dev.readaloud.camera.CameraPreview
 import dev.readaloud.camera.ImageSource
+import dev.readaloud.camera.TextFrameAnalyzer
+import dev.readaloud.ocr.AimingAdvisor
+import dev.readaloud.ocr.AimingCoach
 import dev.readaloud.ocr.OcrEngine
 import dev.readaloud.ui.theme.Dimens
 import dev.readaloud.ui.theme.Palette
 import dev.readaloud.ui.theme.toColor
 import dev.readaloud.ui.voice.LocalFeedback
 import dev.readaloud.ui.voice.LocalSpeaker
+import dev.readaloud.ui.voice.LocalVoiceSettings
 import dev.readaloud.ui.voice.ScreenGestures
 import dev.readaloud.ui.voice.Swipe
 import dev.readaloud.ui.voice.VoiceButton
@@ -55,6 +62,38 @@ fun ReaderScreen(ocr: OcrEngine, onBack: () -> Unit, imageOverride: ImageSource?
     var camera by remember { mutableStateOf<CameraHandle?>(null) }
     var light by remember { mutableStateOf(false) }
     val speaker = LocalSpeaker.current
+    val feedback = LocalFeedback.current
+    val settings by rememberUpdatedState(LocalVoiceSettings.current)
+    val ui by controller.ui.collectAsState()
+    val coach =
+        remember {
+            AimingCoach(
+                speak = {
+                    Log.i("ReadAloud.Aim", it)
+                    if (settings.aimingHelp) speaker.speak(it)
+                },
+                isSpeaking = { speaker.state.value.speaking },
+                onSteady = {
+                    val c = camera
+                    if (settings.autoCapture && c != null) controller.read(imageOverride ?: c)
+                }
+            )
+        }
+    val analyzer =
+        remember {
+            TextFrameAnalyzer { w, h, lines ->
+                if (controller.ui.value.phase != ReaderPhase.AIMING) {
+                    coach.reset()
+                } else {
+                    val advice = AimingAdvisor.advise(w, h, lines)
+                    if (settings.aimingBeeps && lines.isNotEmpty()) feedback.pitch(AimingAdvisor.coverage(w, h, lines))
+                    coach.onFrame(advice, SystemClock.elapsedRealtime())
+                }
+            }
+        }
+    analyzer.enabled = ui.phase == ReaderPhase.AIMING
+    DisposableEffect(analyzer) { onDispose { analyzer.close() } }
+    val wantAnalysis = settings.aimingHelp || settings.aimingBeeps || settings.autoCapture
     CameraPermissionGate(onBack = onBack) {
         ReaderContent(
             controller = controller,
@@ -73,6 +112,7 @@ fun ReaderScreen(ocr: OcrEngine, onBack: () -> Unit, imageOverride: ImageSource?
             },
             preview = {
                 CameraPreview(
+                    analyzer = if (wantAnalysis) analyzer else null,
                     onReady = { camera = it },
                     onError = { speaker.speak("The camera could not start.") }
                 )

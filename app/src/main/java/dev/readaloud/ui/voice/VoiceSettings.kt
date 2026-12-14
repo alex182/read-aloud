@@ -20,6 +20,12 @@ data class VoiceSettings(
     val activationMode: ActivationMode = ActivationMode.TAP,
     val haptics: Boolean = true,
     val earcons: Boolean = true,
+    /** Spoken hints while aiming the camera: "Move up", "Move closer"... */
+    val aimingHelp: Boolean = true,
+    /** A beep while aiming, higher the more of the picture is text. */
+    val aimingBeeps: Boolean = false,
+    /** Take the picture by itself once text is fully in view and steady. */
+    val autoCapture: Boolean = false,
     /** How long a finger rests on a control before its help is spoken. */
     val helpHoldMillis: Long = 700
 )

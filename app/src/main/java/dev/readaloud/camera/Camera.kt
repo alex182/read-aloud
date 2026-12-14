@@ -3,12 +3,16 @@ package dev.readaloud.camera
 import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.util.Log
+import android.util.Size
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +24,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import java.util.concurrent.Executors
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -71,7 +76,12 @@ private fun ImageProxy.toUprightBitmap(): Bitmap {
  * hands back a [CameraHandle] for capture and the light.
  */
 @Composable
-fun CameraPreview(modifier: Modifier = Modifier, onReady: (CameraHandle) -> Unit, onError: (Throwable) -> Unit) {
+fun CameraPreview(
+    modifier: Modifier = Modifier,
+    analyzer: ImageAnalysis.Analyzer? = null,
+    onReady: (CameraHandle) -> Unit,
+    onError: (Throwable) -> Unit
+) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val handle = remember { CameraHandle() }
@@ -95,8 +105,27 @@ fun CameraPreview(modifier: Modifier = Modifier, onReady: (CameraHandle) -> Unit
                         .Builder()
                         .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
                         .build()
+                // Aiming help (T9): small frames are enough to find text and are fast to scan.
+                val analysis =
+                    analyzer?.let { a ->
+                        ImageAnalysis
+                            .Builder()
+                            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                            .setResolutionSelector(
+                                ResolutionSelector
+                                    .Builder()
+                                    .setResolutionStrategy(
+                                        ResolutionStrategy(
+                                            Size(1280, 720),
+                                            ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER
+                                        )
+                                    ).build()
+                            ).build()
+                            .also { it.setAnalyzer(Executors.newSingleThreadExecutor(), a) }
+                    }
                 p.unbindAll()
-                handle.camera = p.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, capture)
+                val useCases = listOfNotNull(preview, capture, analysis).toTypedArray()
+                handle.camera = p.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, *useCases)
                 handle.capture = capture
                 onReady(handle)
             } catch (t: Throwable) {

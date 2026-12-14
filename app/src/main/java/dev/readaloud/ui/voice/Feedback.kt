@@ -1,12 +1,17 @@
 package dev.readaloud.ui.voice
 
 import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFormat
 import android.media.AudioManager
+import android.media.AudioTrack
 import android.media.ToneGenerator
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.compose.runtime.staticCompositionLocalOf
+import kotlin.math.PI
+import kotlin.math.sin
 
 /** Non-speech feedback: short tones and vibrations. Both can be turned off in Settings. */
 interface Feedback {
@@ -17,6 +22,9 @@ interface Feedback {
     fun earcon(e: Earcon)
 
     fun haptic(h: Haptic)
+
+    /** A short beep whose pitch rises with [level] (0..1): the aiming beep. */
+    fun pitch(level: Float) = Unit
 }
 
 object NoFeedback : Feedback {
@@ -44,6 +52,47 @@ class DeviceFeedback(context: Context, private val settings: () -> VoiceSettings
                 Feedback.Earcon.ERROR -> ToneGenerator.TONE_PROP_NACK to 300
             }
         tones?.startTone(tone, ms)
+    }
+
+    override fun pitch(level: Float) {
+        val rate = 22050
+        val n = rate * 60 / 1000
+        val freq = 300.0 + 900.0 * level.coerceIn(0f, 1f)
+        val pcm =
+            ShortArray(n) { i ->
+                // Short fade in and out, so the beep doesn't click.
+                val env = minOf(1.0, minOf(i, n - i) / (n * 0.15))
+                (sin(2 * PI * freq * i / rate) * env * 0.4 * Short.MAX_VALUE).toInt().toShort()
+            }
+        val track =
+            AudioTrack
+                .Builder()
+                .setAudioAttributes(
+                    AudioAttributes
+                        .Builder()
+                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                ).setAudioFormat(
+                    AudioFormat
+                        .Builder()
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setSampleRate(rate)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .build()
+                ).setBufferSizeInBytes(n * 2)
+                .setTransferMode(AudioTrack.MODE_STATIC)
+                .build()
+        track.write(pcm, 0, n)
+        track.setNotificationMarkerPosition(n)
+        track.setPlaybackPositionUpdateListener(
+            object : AudioTrack.OnPlaybackPositionUpdateListener {
+                override fun onMarkerReached(t: AudioTrack) = t.release()
+
+                override fun onPeriodicNotification(t: AudioTrack) = Unit
+            }
+        )
+        track.play()
     }
 
     override fun haptic(h: Feedback.Haptic) {
