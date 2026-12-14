@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -115,7 +116,15 @@ fun Modifier.voiceTarget(label: String, hint: String? = null, onActivate: () -> 
  * was focused before, wherever it lands (as TalkBack does).
  */
 @Composable
-fun VoiceScreen(title: String, hint: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun VoiceScreen(
+    title: String,
+    hint: String,
+    modifier: Modifier = Modifier,
+    gestures: ScreenGestures? = null,
+    announce: Boolean = true,
+    content: @Composable () -> Unit
+) {
+    val currentGestures by rememberUpdatedState(gestures)
     val speaker = LocalSpeaker.current
     val feedback = LocalFeedback.current
     val settings by rememberUpdatedState(LocalVoiceSettings.current)
@@ -123,7 +132,7 @@ fun VoiceScreen(title: String, hint: String, modifier: Modifier = Modifier, cont
     val scope = rememberCoroutineScope()
     var origin by remember { mutableStateOf(Offset.Zero) }
 
-    LaunchedEffect(title) { speaker.speak("$title. $hint") }
+    LaunchedEffect(title) { if (announce) speaker.speak("$title. $hint") }
 
     fun focusAndSpeak(t: VoiceTarget) {
         if (targets.focused !== t) feedback.haptic(Feedback.Haptic.TICK)
@@ -156,6 +165,8 @@ fun VoiceScreen(title: String, hint: String, modifier: Modifier = Modifier, cont
                     var spoken = false
                     var moved = false
                     var helped = false
+                    var multiTouch = false
+                    val swipeMin = SWIPE_MIN_DP.dp.toPx()
 
                     // Time since touch-down: from event times while the finger moves, and from
                     // 50 ms timeouts while it rests (no events arrive then).
@@ -166,7 +177,32 @@ fun VoiceScreen(title: String, hint: String, modifier: Modifier = Modifier, cont
                         if (event != null && change == null) break
                         elapsed = if (change != null) change.uptimeMillis - down.uptimeMillis else elapsed + 50
 
+                        if (event != null && event.changes.count { it.pressed } >= 2) multiTouch = true
+                        if (multiTouch) {
+                            // Two fingers: not exploring or activating; a quick two-finger tap only.
+                            if (event != null && event.changes.none { it.pressed }) {
+                                if (elapsed <
+                                    viewConfiguration.longPressTimeoutMillis
+                                ) {
+                                    currentGestures?.onTwoFingerTap?.invoke()
+                                }
+                                break
+                            }
+                            if (change != null && !change.pressed && event.changes.none { it.pressed }) break
+                            continue
+                        }
+
                         if (change != null && !change.pressed) {
+                            val d = change.position - down.position
+                            val swipe =
+                                currentGestures?.let { g ->
+                                    swipeDirection(d, elapsed, swipeMin)?.let { dir -> g.onSwipe(dir) }
+                                } == true
+                            if (swipe) {
+                                feedback.haptic(Feedback.Haptic.CLICK)
+                                lastTapUp = null
+                                break
+                            }
                             val isTap = !moved && !helped && elapsed < viewConfiguration.longPressTimeoutMillis
                             val tapped = current
                             when {
@@ -233,3 +269,24 @@ private fun activate(t: VoiceTarget, feedback: Feedback) {
 }
 
 private const val NAME_AFTER_MS = 200L
+private const val SWIPE_MIN_DP = 80
+private const val SWIPE_MAX_MS = 500L
+
+enum class Swipe { LEFT, RIGHT, UP, DOWN }
+
+/**
+ * Screen-wide gestures. [onSwipe] returns true if it handled the swipe. A swipe is a fast,
+ * mostly straight stroke: at least 80 dp in under half a second; slow slides explore instead.
+ */
+class ScreenGestures(val onSwipe: (Swipe) -> Boolean = { false }, val onTwoFingerTap: (() -> Unit)? = null)
+
+private fun swipeDirection(d: Offset, elapsed: Long, minPx: Float): Swipe? {
+    if (elapsed > SWIPE_MAX_MS) return null
+    val ax = kotlin.math.abs(d.x)
+    val ay = kotlin.math.abs(d.y)
+    return when {
+        ax >= minPx && ax > 2 * ay -> if (d.x > 0) Swipe.RIGHT else Swipe.LEFT
+        ay >= minPx && ay > 2 * ax -> if (d.y > 0) Swipe.DOWN else Swipe.UP
+        else -> null
+    }
+}

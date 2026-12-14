@@ -99,7 +99,7 @@ It speaks for itself; it does not need TalkBack. OCR and speech run entirely on 
 - Instrumented tests on bundled test images (a menu, a letter, a medicine label, a sign) checking a minimum text match against known text.
 - **Done when:** the tests pass on the emulator.
 
-### T8 [~] Read flow: tap to read
+### T8 [x] Read flow: tap to read
 - **Reader screen:**
   - A tap anywhere captures, plays the "working" earcon, runs OCR and speaks the text.
   - If no text is found, it says "No text found. Try holding the phone further away", or another hint suited to what went wrong.

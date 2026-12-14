@@ -34,7 +34,7 @@ fun AppNavigation(app: ReadAloudApp) {
             )
         }
         composable(Routes.READER) {
-            ReaderScreen(onBack = { nav.popBackStack() })
+            ReaderScreen(ocr = app.ocr, onBack = { nav.popBackStack() }, imageOverride = app.imageOverride)
         }
     }
 }

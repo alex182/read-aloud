@@ -1,5 +1,6 @@
 package dev.readaloud
 
+import android.graphics.BitmapFactory
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import dev.readaloud.camera.ImageSource
 import dev.readaloud.ui.theme.ReadAloudTheme
 import dev.readaloud.ui.voice.LocalFeedback
 import dev.readaloud.ui.voice.LocalSpeaker
@@ -20,6 +22,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application as ReadAloudApp
+        if (BuildConfig.DEBUG) {
+            // Emulator testing: am start ... --es test_image /path/in/app/external/files.png
+            intent.getStringExtra("test_image")?.let { path ->
+                app.imageOverride = ImageSource { BitmapFactory.decodeFile(path) ?: error("cannot read $path") }
+            }
+        }
         setContent {
             CompositionLocalProvider(
                 LocalSpeaker provides app.speaker,

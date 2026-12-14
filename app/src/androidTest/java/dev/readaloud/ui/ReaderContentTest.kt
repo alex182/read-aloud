@@ -1,0 +1,131 @@
+package dev.readaloud.ui
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import dev.readaloud.FakeSpeaker
+import dev.readaloud.camera.ImageSource
+import dev.readaloud.ocr.MlKitOcrEngine
+import dev.readaloud.ui.reader.ReaderContent
+import dev.readaloud.ui.reader.ReaderController
+import dev.readaloud.ui.reader.rememberReaderController
+import dev.readaloud.ui.theme.ReadAloudTheme
+import dev.readaloud.ui.voice.LocalSpeaker
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class ReaderContentTest {
+    @get:Rule val rule = createComposeRule()
+
+    private val speaker = FakeSpeaker()
+    private lateinit var controller: ReaderController
+
+    private fun asset(name: String): Bitmap =
+        InstrumentationRegistry.getInstrumentation().context.assets.open("ocr/$name.png").use {
+            BitmapFactory.decodeStream(it)
+        }
+
+    private fun show(image: () -> Bitmap) {
+        rule.enableAccessibilityChecks()
+        rule.setContent {
+            CompositionLocalProvider(LocalSpeaker provides speaker) {
+                ReadAloudTheme {
+                    Surface(Modifier.fillMaxSize()) {
+                        controller = rememberReaderController(MlKitOcrEngine())
+                        ReaderContent(
+                            controller = controller,
+                            source = { ImageSource { image() } },
+                            onBack = {},
+                            light = false,
+                            onLight = {},
+                            preview = {}
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private fun readAndWait() {
+        rule.onNodeWithContentDescription("Read").performTouchInput { click() }
+        rule.waitUntil(15_000) { speaker.spoken.any { it.contains("AMOXICILLIN") || it.startsWith("No text") } }
+        rule.waitForIdle()
+    }
+
+    @Test
+    fun tapReadsTheTextAloud() {
+        show { asset("medicine") }
+        readAndWait()
+        val text = speaker.calls.last { it.text.contains("AMOXICILLIN") }
+        assertEquals(0, text.startSentence)
+        assertTrue(text.text.contains("Do not take with alcohol."))
+        // The result view replaced the camera; tapping it pauses.
+        rule.onNodeWithContentDescription("Pause").performTouchInput { click() }
+        rule.waitForIdle()
+        assertEquals("Paused.", speaker.last)
+    }
+
+    @Test
+    fun swipesStepThroughSentences() {
+        show { asset("medicine") }
+        readAndWait()
+        val area = rule.onNodeWithContentDescription("Pause")
+        area.performTouchInput { swipeRight(durationMillis = 150) }
+        rule.waitForIdle()
+        assertEquals(1, speaker.calls.last().startSentence)
+        area.performTouchInput { swipeRight(durationMillis = 150) }
+        rule.waitForIdle()
+        assertEquals(2, speaker.calls.last().startSentence)
+        area.performTouchInput { swipeLeft(durationMillis = 150) }
+        rule.waitForIdle()
+        assertEquals(1, speaker.calls.last().startSentence)
+        area.performTouchInput { swipeDown(durationMillis = 150) }
+        rule.waitForIdle()
+        assertEquals("Stopped.", speaker.last)
+    }
+
+    @Test
+    fun finishedTextReadsAgainOnTap() {
+        show { asset("medicine") }
+        readAndWait()
+        rule.runOnIdle { speaker.finish() }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Read again").performTouchInput { click() }
+        rule.waitForIdle()
+        assertTrue(speaker.last!!.contains("AMOXICILLIN"))
+        assertEquals(0, speaker.calls.last().startSentence)
+    }
+
+    @Test
+    fun blankPictureGivesAHint() {
+        show { Bitmap.createBitmap(800, 600, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.rgb(120, 110, 100)) } }
+        readAndWait()
+        assertTrue(speaker.last!!.startsWith("No text found. Hold the phone flat"))
+        rule.onNodeWithContentDescription("Read").assertExists()
+    }
+
+    @Test
+    fun darkPictureSuggestsTheLight() {
+        show { Bitmap.createBitmap(800, 600, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.rgb(10, 10, 10)) } }
+        readAndWait()
+        assertTrue(speaker.last!!.contains("very dark"))
+    }
+}
