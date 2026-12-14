@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -46,6 +47,7 @@ import dev.readaloud.ocr.OcrEngine
 import dev.readaloud.ui.theme.Dimens
 import dev.readaloud.ui.theme.Palette
 import dev.readaloud.ui.theme.toColor
+import dev.readaloud.ui.voice.ButtonRow
 import dev.readaloud.ui.voice.LocalFeedback
 import dev.readaloud.ui.voice.LocalSpeaker
 import dev.readaloud.ui.voice.LocalVoiceSettings
@@ -205,27 +207,27 @@ fun ReaderContent(
                     )
                 }
             }
-            Row(Modifier.fillMaxWidth().height(120.dp), horizontalArrangement = Arrangement.spacedBy(Dimens.gap)) {
+            ButtonRow {
                 if (result) {
                     VoiceButton(
                         label = "New picture",
                         hint = "Goes back to the camera to read something else.",
                         onActivate = { controller.newPicture() },
-                        modifier = Modifier.weight(1f).fillMaxSize()
+                        modifier = Modifier.weight(1f).fillMaxHeight()
                     )
                 } else {
                     VoiceButton(
                         label = if (light) "Light on" else "Light off",
                         hint = "Turns the phone's flashlight on or off, for dim places.",
                         onActivate = onLight,
-                        modifier = Modifier.weight(1f).fillMaxSize()
+                        modifier = Modifier.weight(1f).fillMaxHeight()
                     )
                 }
                 VoiceButton(
                     label = "Back",
                     hint = "Goes back to the main screen.",
                     onActivate = onBack,
-                    modifier = Modifier.weight(1f).fillMaxSize()
+                    modifier = Modifier.weight(1f).fillMaxHeight()
                 )
             }
         }

@@ -11,3 +11,6 @@ app/libs/*.aar
 app/src/main/assets/tts/
 *.keystore
 *.jks
+
+# Written by scripts/e2e.sh on every run
+docs/screenshots/e2e/

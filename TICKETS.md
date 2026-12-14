@@ -132,14 +132,15 @@ It speaks for itself; it does not need TalkBack. OCR and speech run entirely on 
 - **Done when:** UI tests cover every setting, and screenshots at font scale 1.0 and 2.0 are saved.
 - *Done, with changes:* Settings → three sections of three settings each (Voice and text, Buttons and sounds, Camera). Each setting is one button that says its value and moves to the next value on tap. **Voice** choice moved to T18 (only one voice is bundled). **Pitch** dropped: Piper has no pitch control. **Speak punctuation** dropped. **Volume keys** come with T14.
 
-### T12 [~] Emulator test harness
+### T12 [x] Emulator test harness
 - `scripts/e2e.sh` starts the emulator, installs the app, runs the instrumented tests and saves screenshots to `docs/screenshots/`.
 - **Feeding images to the "camera":**
   - debug builds get an `ImageSource` override that takes test images through an intent extra;
   - the emulator's virtual scene camera is used for preview screenshots. `adb emu virtualscene-image wall|table <png>` puts an image into the scene; aiming the scene's camera at it (through the rotation sensors) is still to be worked out.
 - Compose accessibility checks (`enableAccessibilityChecks`) in UI tests.
+- *Done:* `scripts/e2e.sh` runs ktlint, the unit tests and the 30 instrumented tests. It then reads the five test images through the real app, checking the logged text, and screenshots every screen at font scale 1.0 and 2.0. Helpers: `scripts/emu-tap.sh "<label>"` and `scripts/emu-read-image.sh <png>`. The font-scale-2.0 pass found clipped bottom buttons, now fixed with `ButtonRow`, which grows with the text.
 
-### T13 [ ] Performance on the Pixel 8a
+### T13 [~] Performance on the Pixel 8a
 - **Targets:** cold start < 1.5 s; TTS model ready < 2 s; tap to first spoken word < 2.5 s for a page of text.
 - Try the sherpa-onnx thread count settings and the XNNPACK provider; choose a voice size (int8 / fp16 / full) for the best quality within the targets.
 - A baseline profile for startup.

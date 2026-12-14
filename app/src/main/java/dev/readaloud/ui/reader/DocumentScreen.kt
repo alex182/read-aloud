@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,6 +32,7 @@ import dev.readaloud.ocr.OcrEngine
 import dev.readaloud.ui.theme.Dimens
 import dev.readaloud.ui.theme.Palette
 import dev.readaloud.ui.theme.toColor
+import dev.readaloud.ui.voice.ButtonRow
 import dev.readaloud.ui.voice.VoiceButton
 import dev.readaloud.ui.voice.VoiceScreen
 import dev.readaloud.ui.voice.voiceTarget
@@ -92,18 +94,18 @@ fun DocumentScreen(uri: Uri, intro: String?, ocr: OcrEngine, onChooseAnother: ()
                         )
                     }
             }
-            Row(Modifier.fillMaxWidth().height(120.dp), horizontalArrangement = Arrangement.spacedBy(Dimens.gap)) {
+            ButtonRow {
                 VoiceButton(
                     label = "Another",
                     hint = "Choose another picture or file to read.",
                     onActivate = onChooseAnother,
-                    modifier = Modifier.weight(1f).fillMaxSize()
+                    modifier = Modifier.weight(1f).fillMaxHeight()
                 )
                 VoiceButton(
                     label = "Back",
                     hint = "Goes back.",
                     onActivate = onBack,
-                    modifier = Modifier.weight(1f).fillMaxSize()
+                    modifier = Modifier.weight(1f).fillMaxHeight()
                 )
             }
         }

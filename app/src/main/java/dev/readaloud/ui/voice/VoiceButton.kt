@@ -5,6 +5,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -62,4 +65,20 @@ fun VoiceButton(
             )
         }
     }
+}
+
+/**
+ * A row of buttons along the bottom of a screen: at least 120 dp tall, and taller when large
+ * system text needs it, with every button the same height.
+ */
+@Composable
+fun ButtonRow(content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    androidx.compose.foundation.layout.Row(
+        Modifier
+            .fillMaxWidth()
+            .height(androidx.compose.foundation.layout.IntrinsicSize.Min)
+            .heightIn(min = 120.dp),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.gap),
+        content = content
+    )
 }

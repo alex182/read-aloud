@@ -150,6 +150,8 @@ class ReaderController(
 
     private fun show(found: String) {
         text = found
+        // scripts/e2e.sh checks this line.
+        Log.i(TAG, "reading: " + found.replace(Regex("\\s+"), " ").take(1000))
         feedback.earcon(Feedback.Earcon.DONE)
         _ui.value = ReaderUi(phase = ReaderPhase.RESULT, sentences = SentenceSplitter.split(text), speaking = true)
         speaker.speak(text)
