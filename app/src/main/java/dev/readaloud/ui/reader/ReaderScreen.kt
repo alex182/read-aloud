@@ -57,11 +57,17 @@ import dev.readaloud.ui.voice.ScreenGestures
 import dev.readaloud.ui.voice.Swipe
 import dev.readaloud.ui.voice.VoiceButton
 import dev.readaloud.ui.voice.VoiceScreen
+import dev.readaloud.ui.voice.VoiceSettings
 import dev.readaloud.ui.voice.voiceTarget
 
 /** The camera reader. [imageOverride] replaces the camera (debug builds, tests). */
 @Composable
-fun ReaderScreen(ocr: OcrEngine, onBack: () -> Unit, imageOverride: ImageSource? = null) {
+fun ReaderScreen(
+    ocr: OcrEngine,
+    onBack: () -> Unit,
+    onSettings: (VoiceSettings) -> Unit,
+    imageOverride: ImageSource? = null
+) {
     val controller = rememberReaderController(ocr)
     var camera by remember { mutableStateOf<CameraHandle?>(null) }
     var light by remember { mutableStateOf(false) }
@@ -103,6 +109,7 @@ fun ReaderScreen(ocr: OcrEngine, onBack: () -> Unit, imageOverride: ImageSource?
             controller = controller,
             source = { imageOverride ?: camera ?: ImageSource { error("Camera is not ready") } },
             onBack = onBack,
+            onSettings = onSettings,
             light = light,
             onLight = {
                 val c = camera
@@ -154,9 +161,11 @@ fun ReaderContent(
     onBack: () -> Unit,
     light: Boolean,
     onLight: () -> Unit,
+    onSettings: (VoiceSettings) -> Unit = {},
     preview: @Composable () -> Unit
 ) {
     val ui by controller.ui.collectAsState()
+    val speech = LocalVoiceSettings.current.speech
     val result = ui.phase == ReaderPhase.RESULT
     val gestures = rememberReadingGestures(controller)
     VoiceScreen(
@@ -194,7 +203,11 @@ fun ReaderContent(
                 ) {
                     preview()
                     Text(
-                        if (ui.phase == ReaderPhase.WORKING) "Reading…" else "Tap to read",
+                        when {
+                            ui.phase == ReaderPhase.WORKING -> "Reading…"
+                            !speech -> ui.problem ?: "Tap to read"
+                            else -> "Tap to read"
+                        },
                         style = MaterialTheme.typography.titleLarge,
                         color = Palette.YELLOW.toColor(),
                         textAlign = TextAlign.Center,
@@ -217,6 +230,7 @@ fun ReaderContent(
                     )
                 }
             }
+            VoiceSwitch(controller, onSettings)
             ButtonRow {
                 if (result) {
                     VoiceButton(

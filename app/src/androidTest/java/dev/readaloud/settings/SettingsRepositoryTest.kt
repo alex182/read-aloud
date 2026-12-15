@@ -21,6 +21,7 @@ class SettingsRepositoryTest {
         try {
             val changed =
                 VoiceSettings(
+                    speech = false,
                     speechRate = 1.5f,
                     textScale = 1.7f,
                     readingColors = ReadingColors.YELLOW_ON_BLACK,

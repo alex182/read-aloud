@@ -13,8 +13,10 @@ class FakeSpeaker : Speaker {
     val spoken get() = calls.map { it.text }
     override val state = MutableStateFlow(SpeechState(ready = true))
     override var rate = 1f
+    override var enabled = true
 
     override fun speak(text: String, interrupt: Boolean, startSentence: Int) {
+        if (!enabled) return
         calls += Call(text, startSentence)
         state.value = SpeechState(true, true, SentenceSplitter.split(text), startSentence)
     }

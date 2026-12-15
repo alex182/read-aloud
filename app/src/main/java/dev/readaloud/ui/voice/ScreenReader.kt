@@ -58,6 +58,7 @@ class InterfaceVoice(
     private val announcer: Announcer
 ) : Speaker {
     override val state: StateFlow<SpeechState> get() = base.state
+    override val enabled: Boolean get() = base.enabled
     override var rate: Float
         get() = base.rate
         set(value) {

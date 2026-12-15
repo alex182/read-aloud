@@ -59,7 +59,7 @@ fun SettingsSectionScreen(index: Int, onChange: (VoiceSettings) -> Unit, onBack:
                     onActivate = {
                         val changed = item.next(settings)
                         onChange(changed)
-                        speaker.speak(item.label(changed))
+                        if (changed.speaksControls) speaker.speak(item.label(changed))
                     },
                     modifier = Modifier.fillMaxWidth().weight(1f)
                 )

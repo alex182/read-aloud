@@ -15,7 +15,9 @@ data class OcrLine(
     val text: String,
     val box: Box,
     /** 0..1, or null if the engine doesn't give one. */
-    val confidence: Float? = null
+    val confidence: Float? = null,
+    /** How far the text drops per pixel to the right; 0 is level. */
+    val slope: Float = 0f
 )
 
 data class OcrBlock(val lines: List<OcrLine>, val box: Box)

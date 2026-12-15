@@ -18,6 +18,9 @@ data class SpeechState(
 interface Speaker {
     val state: StateFlow<SpeechState>
 
+    /** False while the user has turned the voice off: [speak] then does nothing. */
+    val enabled: Boolean get() = true
+
     /** Speech rate multiplier: 1.0 is normal, 2.0 twice as fast. */
     var rate: Float
 

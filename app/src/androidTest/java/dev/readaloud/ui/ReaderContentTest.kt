@@ -6,11 +6,15 @@ import android.graphics.Color
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
@@ -25,6 +29,8 @@ import dev.readaloud.ui.reader.ReaderController
 import dev.readaloud.ui.reader.rememberReaderController
 import dev.readaloud.ui.theme.ReadAloudTheme
 import dev.readaloud.ui.voice.LocalSpeaker
+import dev.readaloud.ui.voice.LocalVoiceSettings
+import dev.readaloud.ui.voice.VoiceSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -36,6 +42,7 @@ class ReaderContentTest {
     @get:Rule val rule = createComposeRule()
 
     private val speaker = FakeSpeaker()
+    private var settings by mutableStateOf(VoiceSettings())
     private lateinit var controller: ReaderController
 
     private fun asset(name: String): Bitmap =
@@ -46,7 +53,7 @@ class ReaderContentTest {
     private fun show(image: () -> Bitmap) {
         rule.enableAccessibilityChecks()
         rule.setContent {
-            CompositionLocalProvider(LocalSpeaker provides speaker) {
+            CompositionLocalProvider(LocalSpeaker provides speaker, LocalVoiceSettings provides settings) {
                 ReadAloudTheme {
                     Surface(Modifier.fillMaxSize()) {
                         controller = rememberReaderController(MlKitOcrEngine())
@@ -56,6 +63,10 @@ class ReaderContentTest {
                             onBack = {},
                             light = false,
                             onLight = {},
+                            onSettings = {
+                                settings = it
+                                speaker.enabled = it.speech
+                            },
                             preview = {}
                         )
                     }
@@ -112,6 +123,55 @@ class ReaderContentTest {
         rule.waitForIdle()
         assertTrue(speaker.last!!.contains("AMOXICILLIN"))
         assertEquals(0, speaker.calls.last().startSentence)
+    }
+
+    private fun tap(label: String) {
+        rule.onNodeWithContentDescription(label).performTouchInput { click() }
+        rule.waitForIdle()
+    }
+
+    @Test
+    fun voiceSwitchStopsReadingAndCarriesOnFromTheSamePlace() {
+        show { asset("medicine") }
+        readAndWait()
+        rule.onNodeWithContentDescription("Pause").performTouchInput { swipeRight(durationMillis = 150) }
+        rule.waitForIdle()
+        tap("Voice on")
+        assertEquals("Voice off.", speaker.last)
+        assertEquals(false, settings.speech)
+        val said = speaker.calls.size
+        rule.onNodeWithContentDescription("Text, voice is off").performTouchInput { swipeRight(durationMillis = 150) }
+        rule.waitForIdle()
+        assertEquals(said, speaker.calls.size)
+        tap("Voice off")
+        assertTrue(speaker.last!!.contains("AMOXICILLIN"))
+        assertEquals(2, speaker.calls.last().startSentence)
+        rule.onNodeWithContentDescription("Pause").assertExists()
+        rule.runOnIdle { speaker.finish() }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Read again").assertExists()
+    }
+
+    @Test
+    fun withVoiceOffTextAndProblemsAreShownSilently() {
+        settings = VoiceSettings(speech = false)
+        speaker.enabled = false
+        var blank = true
+        show {
+            if (blank) {
+                Bitmap.createBitmap(800, 600, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.rgb(10, 10, 10)) }
+            } else {
+                asset("medicine")
+            }
+        }
+        tap("Read")
+        rule.waitUntil(15_000) { controller.ui.value.problem != null }
+        rule.onNodeWithText("No text found. It looks very dark.", substring = true).assertExists()
+        blank = false
+        tap("Read")
+        rule.waitUntil(15_000) { controller.reading }
+        rule.onNodeWithContentDescription("Text, voice is off").assertExists()
+        assertTrue(speaker.calls.isEmpty())
     }
 
     @Test

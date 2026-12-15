@@ -33,8 +33,10 @@ import dev.readaloud.ui.theme.Dimens
 import dev.readaloud.ui.theme.Palette
 import dev.readaloud.ui.theme.toColor
 import dev.readaloud.ui.voice.ButtonRow
+import dev.readaloud.ui.voice.LocalVoiceSettings
 import dev.readaloud.ui.voice.VoiceButton
 import dev.readaloud.ui.voice.VoiceScreen
+import dev.readaloud.ui.voice.VoiceSettings
 import dev.readaloud.ui.voice.voiceTarget
 
 /**
@@ -42,7 +44,14 @@ import dev.readaloud.ui.voice.voiceTarget
  * as soon as it opens; [intro] is said first ("Reading the screenshot from 5 minutes ago").
  */
 @Composable
-fun DocumentScreen(uri: Uri, intro: String?, ocr: OcrEngine, onChooseAnother: () -> Unit, onBack: () -> Unit) {
+fun DocumentScreen(
+    uri: Uri,
+    intro: String?,
+    ocr: OcrEngine,
+    onSettings: (VoiceSettings) -> Unit,
+    onChooseAnother: () -> Unit,
+    onBack: () -> Unit
+) {
     val context = LocalContext.current
     val controller = rememberReaderController(ocr)
     val ui by controller.ui.collectAsState()
@@ -81,19 +90,22 @@ fun DocumentScreen(uri: Uri, intro: String?, ocr: OcrEngine, onChooseAnother: ()
                         )
                     }
 
-                // Failed (the reason was spoken): offer to try again.
+                // Failed (the reason is spoken, or shown if the voice is off): offer to try again.
                 ReaderPhase.AIMING ->
                     Box(
                         area.voiceTarget(label = "Try again", hint = "Reads the same file again.", onActivate = load),
                         contentAlignment = Alignment.Center
                     ) {
+                        val problem = ui.problem?.takeIf { !LocalVoiceSettings.current.speech }
                         Text(
-                            "Try again",
+                            if (problem == null) "Try again" else "$problem Tap to try again.",
+                            textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.headlineLarge,
                             color = Palette.YELLOW.toColor()
                         )
                     }
             }
+            VoiceSwitch(controller, onSettings)
             ButtonRow {
                 VoiceButton(
                     label = "Another",

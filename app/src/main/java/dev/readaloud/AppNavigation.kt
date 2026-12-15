@@ -61,11 +61,16 @@ fun AppNavigation(app: ReadAloudApp, incoming: StateFlow<Uri?>, onIncomingHandle
                 onReadText = { nav.navigate(Routes.READER) { launchSingleTop = true } },
                 onReadPhoto = { nav.navigate(Routes.PHOTO) { launchSingleTop = true } },
                 onSettings = { nav.navigate(Routes.SETTINGS) { launchSingleTop = true } },
-                onHelp = { app.voice.speak(HELP_TEXT) }
+                onHelp = { app.helpVoice.speak(HELP_TEXT) }
             )
         }
         composable(Routes.READER) {
-            ReaderScreen(ocr = app.ocr, onBack = { nav.popBackStack() }, imageOverride = app.imageOverride)
+            ReaderScreen(
+                ocr = app.ocr,
+                onBack = { nav.popBackStack() },
+                onSettings = app::updateSettings,
+                imageOverride = app.imageOverride
+            )
         }
         composable(Routes.SETTINGS) {
             SettingsScreen(onSection = { nav.navigate("settings/$it") }, onBack = { nav.popBackStack() })
@@ -106,6 +111,7 @@ fun AppNavigation(app: ReadAloudApp, incoming: StateFlow<Uri?>, onIncomingHandle
                 uri = uri,
                 intro = entry.arguments?.getString("intro")?.takeIf { it.isNotEmpty() },
                 ocr = app.ocr,
+                onSettings = app::updateSettings,
                 onChooseAnother = { picker.launch(arrayOf("image/*", "application/pdf")) },
                 onBack = { nav.popBackStack() }
             )

@@ -36,7 +36,9 @@ data class ReaderUi(
     val speaking: Boolean = false,
     val finished: Boolean = false,
     /** While working on a document: "Page 2 of 5". */
-    val progress: String? = null
+    val progress: String? = null,
+    /** Why the last try found no text; shown when the voice is off. */
+    val problem: String? = null
 )
 
 /**
@@ -157,13 +159,14 @@ class ReaderController(
         // scripts/e2e.sh checks this line. Debug builds only: what the user reads stays private.
         if (BuildConfig.DEBUG) Log.i(TAG, "reading: " + found.replace(Regex("\\s+"), " ").take(1000))
         feedback.earcon(Feedback.Earcon.DONE)
-        _ui.value = ReaderUi(phase = ReaderPhase.RESULT, sentences = SentenceSplitter.split(text), speaking = true)
+        _ui.value =
+            ReaderUi(phase = ReaderPhase.RESULT, sentences = SentenceSplitter.split(text), speaking = speaker.enabled)
         speaker.speak(text)
     }
 
     private fun fail(message: String) {
         feedback.earcon(Feedback.Earcon.ERROR)
-        _ui.value = ReaderUi(phase = ReaderPhase.AIMING)
+        _ui.value = ReaderUi(phase = ReaderPhase.AIMING, problem = message)
         voice.speak(message)
     }
 
@@ -227,8 +230,26 @@ class ReaderController(
     }
 
     private fun from(index: Int) {
-        _ui.update { it.copy(current = index, speaking = true, finished = false) }
+        _ui.update { it.copy(current = index, speaking = speaker.enabled, finished = false) }
         speaker.speak(text, startSentence = index)
+    }
+
+    /**
+     * Turns the voice on or off; [save] applies the setting. Off stops reading and keeps the
+     * place; on carries on from there.
+     */
+    fun switchVoice(on: Boolean, save: () -> Unit) {
+        if (on) {
+            save()
+            stopping = false
+            val u = _ui.value
+            if (reading) from(if (u.finished) 0 else u.current) else voice.speak("Voice on.")
+        } else {
+            stopping = true
+            speaker.stop()
+            voice.speak("Voice off.")
+            save()
+        }
     }
 
     /** Back to the camera for another picture. */

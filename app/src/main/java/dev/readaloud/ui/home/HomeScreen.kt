@@ -87,4 +87,5 @@ const val HELP_TEXT =
         "and tap anywhere on the screen. While I am reading, swipe down to stop, swipe up to start again, " +
         "and swipe left or right to go back or forward one sentence. Volume down pauses and volume up repeats the " +
         "sentence; hold a volume key to change the volume. A headset button pauses and plays. " +
+        "The Voice button, near the bottom of the reading screen, turns my voice off and on. " +
         "Everything stays on your phone: Read Aloud never uses the internet."

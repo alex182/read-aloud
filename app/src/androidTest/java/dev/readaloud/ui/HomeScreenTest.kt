@@ -33,12 +33,12 @@ class HomeScreenTest {
     private val speaker = FakeSpeaker()
     private val activated = mutableListOf<String>()
 
-    private fun show(mode: ActivationMode = ActivationMode.TAP) {
+    private fun show(mode: ActivationMode = ActivationMode.TAP, sounds: Boolean = true) {
         rule.enableAccessibilityChecks()
         rule.setContent {
             CompositionLocalProvider(
                 LocalSpeaker provides speaker,
-                LocalVoiceSettings provides VoiceSettings(activationMode = mode)
+                LocalVoiceSettings provides VoiceSettings(activationMode = mode, earcons = sounds)
             ) {
                 ReadAloudTheme {
                     Surface(Modifier.fillMaxSize()) {
@@ -116,6 +116,24 @@ class HomeScreenTest {
         // Double tap somewhere else on the screen: acts on the focused button.
         button("Help").performTouchInput { doubleClick() }
         assertEquals(listOf("Read a photo"), activated)
+    }
+
+    @Test
+    fun soundsOffSaysNoNamesButTapsActAndHoldingHelps() {
+        show(sounds = false)
+        button("Settings").performTouchInput { click() }
+        assertEquals(listOf("Settings"), activated)
+        button("Help").performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(300)
+        assertTrue("app spoke: ${speaker.spoken}", speaker.spoken.isEmpty())
+        rule.mainClock.advanceTimeBy(700)
+        assertEquals(listOf("Hear how to use Read Aloud."), speaker.spoken)
+        button("Help").performTouchInput {
+            advanceEventTime(1000)
+            up()
+        }
+        rule.waitForIdle()
+        assertEquals(listOf("Settings"), activated)
     }
 
     @Test

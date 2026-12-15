@@ -67,6 +67,19 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun turningSoundsOffSilencesTheMenusAtOnce() {
+        show(1)
+        val said = speaker.spoken.size
+        rule.onNodeWithContentDescription("Feedback: Vibration and sounds").performTouchInput { click() }
+        rule.waitForIdle()
+        assertEquals(false, settings.earcons)
+        rule.onNodeWithContentDescription("Keys: Volume and headset").performTouchInput { click() }
+        rule.waitForIdle()
+        assertEquals(false, settings.headsetButton)
+        assertEquals(said, speaker.spoken.size)
+    }
+
+    @Test
     fun switchingToDoubleTapTakesEffectAtOnce() {
         show(1)
         rule.onNodeWithContentDescription("Buttons: Tap to use").performTouchInput { click() }

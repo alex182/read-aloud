@@ -22,6 +22,11 @@ object SettingsCatalog {
     class Section(val name: String, val hint: String, val items: List<Item>)
 
     val speeds = listOf(0.75f to "Slow", 1.0f to "Normal", 1.25f to "Fast", 1.5f to "Faster", 2.0f to "Fastest")
+    val buttonModes =
+        listOf(
+            ActivationMode.TAP to "Tap to use",
+            ActivationMode.DOUBLE_TAP to "Double tap to use"
+        )
     val textSizes = listOf(1.0f to "Large", 1.3f to "Larger", 1.7f to "Largest")
 
     private fun <T> nameOf(list: List<Pair<T, String>>, v: T) =
@@ -101,29 +106,17 @@ object SettingsCatalog {
                 listOf(
                     Item(
                         "Buttons",
-                        "Tap to switch between: tap a button to use it; or touch a button to hear it and double tap to use it.",
-                        {
-                            when (it.activationMode) {
-                                ActivationMode.TAP -> "Tap to use"
-                                ActivationMode.DOUBLE_TAP -> "Double tap to use"
-                            }
-                        },
-                        {
-                            it.copy(
-                                activationMode =
-                                    if (it.activationMode ==
-                                        ActivationMode.TAP
-                                    ) {
-                                        ActivationMode.DOUBLE_TAP
-                                    } else {
-                                        ActivationMode.TAP
-                                    }
-                            )
-                        }
+                        "Tap to switch between: tap a button to use it; " +
+                            "or touch a button to hear it and double tap to use it.",
+                        { nameOf(buttonModes, it.activationMode) },
+                        { it.copy(activationMode = after(buttonModes, it.activationMode)) }
                     ),
                     switches(
                         "Feedback",
-                        "Tap to choose what happens when you touch a button: vibration and sounds, vibration only, sounds only, or neither.",
+                        "Tap to choose what happens as you move around the app: vibration and sounds, " +
+                            "vibration only, sounds only, or neither. Sounds are beeps, and my voice saying " +
+                            "the names of screens " +
+                            "and buttons. Text you scan is still read aloud.",
                         listOf("Vibration and sounds", "Vibration only", "Sounds only", "Off"),
                         { it.haptics to it.earcons },
                         { s, a, b -> s.copy(haptics = a, earcons = b) }
@@ -152,12 +145,21 @@ object SettingsCatalog {
                     Item(
                         "Aiming beep",
                         "Tap to turn the aiming beep on or off. The beep gets higher the more text the camera sees.",
-                        { onOff(it.aimingBeeps) },
+                        {
+                            if (it.aimingBeeps &&
+                                !it.earcons
+                            ) {
+                                "On, but sounds are off in Feedback"
+                            } else {
+                                onOff(it.aimingBeeps)
+                            }
+                        },
                         { it.copy(aimingBeeps = !it.aimingBeeps) }
                     ),
                     Item(
                         "Auto picture",
-                        "Tap to turn auto picture on or off. When on, the picture is taken by itself once the text is in view and still.",
+                        "Tap to turn auto picture on or off. When on, the picture is taken by itself " +
+                            "once the text is in view and still.",
                         { onOff(it.autoCapture) },
                         { it.copy(autoCapture = !it.autoCapture) }
                     )

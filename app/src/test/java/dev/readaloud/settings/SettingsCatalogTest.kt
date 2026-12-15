@@ -62,6 +62,16 @@ class SettingsCatalogTest {
     }
 
     @Test
+    fun aimingBeepSaysWhenFeedbackSilencesIt() {
+        val beep = items.first { it.name == "Aiming beep" }
+        assertEquals("On", beep.value(VoiceSettings(aimingBeeps = true)))
+        assertEquals(
+            "On, but sounds are off in Feedback",
+            beep.value(VoiceSettings(aimingBeeps = true, earcons = false))
+        )
+    }
+
+    @Test
     fun labelsAreUnique() {
         val names = items.map { it.name } + SettingsCatalog.sections.map { it.name }
         assertEquals(names.size, names.toSet().size)

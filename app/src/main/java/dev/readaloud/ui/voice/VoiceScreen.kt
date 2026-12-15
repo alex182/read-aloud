@@ -128,6 +128,9 @@ fun Modifier.voiceTarget(
  *
  * [ActivationMode.TAP]: a quick tap (shorter than the long-press timeout, no sliding) acts.
  *
+ * With sounds turned off (and not in double tap mode) names are not spoken; only the help is, when
+ * a finger rests on a control.
+ *
  * [ActivationMode.DOUBLE_TAP]: a quick tap focuses a control and speaks it, but only once the
  * double-tap window has passed; a second tap inside the window instead acts on the control that
  * was focused before, wherever it lands (as TalkBack does).
@@ -151,12 +154,14 @@ fun VoiceScreen(
 
     // With TalkBack on, TalkBack announces the screen (paneTitle) and handles all touch.
     val screenReader = LocalScreenReader.current
-    LaunchedEffect(title) { if (announce && !screenReader) speaker.speak("$title. $hint") }
+    LaunchedEffect(title) {
+        if (announce && !screenReader && settings.speaksControls) speaker.speak("$title. $hint")
+    }
 
     fun focusAndSpeak(t: VoiceTarget) {
         if (targets.focused !== t) feedback.haptic(Feedback.Haptic.TICK)
         targets.focused = t
-        speaker.speak(t.label)
+        if (settings.speaksControls) speaker.speak(t.label)
     }
 
     val touch =

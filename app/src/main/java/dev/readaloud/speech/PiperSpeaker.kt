@@ -175,7 +175,9 @@ class PiperSpeaker(context: Context, private val voice: Voice = Voice.DEFAULT, p
                     produce(capacity = 1) {
                         for (i in first..sentences.lastIndex) {
                             val samples =
-                                withContext(synth) { engine.generate(sentences[i], sid = 0, speed = rate).samples }
+                                withContext(synth) {
+                                    engine.generate(SpokenText.of(sentences[i]), sid = 0, speed = rate).samples
+                                }
                             send(i to samples)
                         }
                     }

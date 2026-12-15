@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -58,4 +59,17 @@ class MlKitOcrEngineTest {
     @Test fun menu() = check("menu")
 
     @Test fun columns() = check("columns")
+
+    /** Nutrition labels must be exact: a value read with the wrong nutrient is worse than none. */
+    private fun checkExactly(name: String) = runBlocking<Unit> {
+        val bmp = assets.open("ocr/$name.png").use { BitmapFactory.decodeStream(it) }
+        val expected = assets.open("ocr/$name.txt").bufferedReader().readText()
+        assertEquals(expected.trim(), engine.recognize(bmp).text)
+    }
+
+    @Test fun nutritionTilted() = checkExactly("nutrition")
+
+    @Test fun nutritionOnACan() = checkExactly("nutrition_can")
+
+    @Test fun nutritionPerServingAndContainer() = checkExactly("nutrition_dual")
 }

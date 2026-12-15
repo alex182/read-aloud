@@ -4,6 +4,7 @@
 Each image has a .txt with the text a reader should hear, in reading order. Run with
 Pillow and DejaVu/Liberation fonts available:  python3 tools/make_test_images.py
 """
+import math
 import os
 import random
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -140,8 +141,199 @@ def columns():
     save("columns", photo_like(img, angle=0.8, seed=6), f"City Garden Opens\n\n{left}\n\n{right}")
 
 
+HELV = f"{F}/liberation/LiberationSans-Regular.ttf"
+HELV_B = f"{F}/liberation/LiberationSans-Bold.ttf"
+
+
+def facts_label(width, servings, size, calories, rows, notes, dual=None):
+    """A US Nutrition Facts panel. Rows: (indent, bold name, plain rest, percent, rule above).
+
+    [dual] is the pair of column headings of a "per serving / per container" label; then
+    calories is a pair, and each row's rest and percent are pairs too.
+    """
+    img = Image.new("RGB", (width, 2400), (255, 255, 255))
+    d = ImageDraw.Draw(img)
+    m, r = 24, width - 24
+    col2 = r - 190  # right edge of the first of two columns
+    def right(x, y, t, f):
+        d.text((x - d.textlength(t, font=f), y), t, font=f, fill=(0, 0, 0))
+    def bar(y, h):
+        d.rectangle((m, y, r, y + h), fill=(0, 0, 0))
+    size_t = 20
+    while d.textlength("Nutrition Facts", font=font(HELV_B, size_t + 1)) < r - m:
+        size_t += 1
+    y = 14
+    d.text((m, y), "Nutrition Facts", font=font(HELV_B, size_t), fill=(0, 0, 0))
+    y += int(size_t * 1.12)
+    bar(y, 2)
+    y += 10
+    d.text((m, y), servings, font=font(HELV, 36), fill=(0, 0, 0))
+    y += 42
+    d.text((m, y), "Serving size", font=font(HELV_B, 36), fill=(0, 0, 0))
+    right(r, y, size, font(HELV_B, 36))
+    y += 50
+    bar(y, 18)
+    y += 26
+    if dual:
+        right(col2, y, dual[0], font(HELV_B, 26))
+        right(r, y, dual[1], font(HELV_B, 26))
+        y += 32
+        d.text((m, y + 8), "Calories", font=font(HELV_B, 56), fill=(0, 0, 0))
+        right(col2, y, calories[0], font(HELV_B, 64))
+        right(r, y, calories[1], font(HELV_B, 64))
+        y += 74
+    else:
+        d.text((m, y), "Amount per serving", font=font(HELV_B, 26), fill=(0, 0, 0))
+        y += 24
+        d.text((m, y + 18), "Calories", font=font(HELV_B, 64), fill=(0, 0, 0))
+        right(r, y, calories, font(HELV_B, 88))
+        y += 98
+    bar(y, 10)
+    y += 16
+    f, fb = font(HELV, 32), font(HELV_B, 32)
+    if dual:
+        right(col2, y, "% DV*", font(HELV_B, 26))
+        right(r, y, "% DV*", font(HELV_B, 26))
+    else:
+        right(r, y, "% Daily Value*", font(HELV_B, 26))
+    y += 36
+    for indent, bold, rest, pct, rule in rows:
+        if rule == "bar":
+            bar(y, 18)
+            y += 24
+        else:
+            d.rectangle((m + 36 * indent if rule == "inset" else m, y, r, y + 1), fill=(0, 0, 0))
+            y += 7
+        x = m + 36 * indent
+        if bold:
+            d.text((x, y), bold, font=fb, fill=(0, 0, 0))
+            x += d.textlength(bold + " ", font=fb)
+        pf = fb if bold else f
+        if dual:
+            name, a, b = rest
+            d.text((x, y), name, font=f, fill=(0, 0, 0))
+            right(col2 - 80, y, a, f)
+            right(col2, y, pct[0], pf)
+            right(r - 80, y, b, f)
+            right(r, y, pct[1], pf)
+        else:
+            d.text((x, y), rest, font=f, fill=(0, 0, 0))
+            right(r, y, pct, pf)
+        y += 40
+    bar(y, 10)
+    y += 18
+    for line in wrap(d, notes, font(HELV, 23), r - m):
+        d.text((m, y), line, font=font(HELV, 23), fill=(0, 0, 0))
+        y += 28
+    y += 12
+    img = img.crop((0, 0, width, y))
+    ImageDraw.Draw(img).rectangle((3, 3, width - 4, y - 4), outline=(0, 0, 0), width=5)
+    return img
+
+
+def on_package(label, color, margin=150):
+    img = Image.new("RGB", (label.width + 2 * margin, label.height + 2 * margin), color)
+    img.paste(label, (margin, margin))
+    return img
+
+
+def around_can(img, strength=0.85, droop=45):
+    """Wraps the picture round an upright can: the sides are squeezed, and rows sag in the middle."""
+    w, h = img.size
+    half = w / 2
+    span = math.asin(strength)
+    out_h = h + droop
+    mesh = []
+    step = 12
+    def src(x, y):
+        u = max(-1.0, min(1.0, (x - half) / half))
+        sag = droop * (math.sqrt(max(0.0, 1 - (u * strength) ** 2)) - math.sqrt(1 - strength ** 2))
+        return half + half * math.asin(u * strength) / span, y - sag
+    for x in range(0, w, step):
+        for y in range(0, out_h, 60):
+            x2, y2 = min(x + step, w), min(y + 60, out_h)
+            quad = src(x, y) + src(x, y2) + src(x2, y2) + src(x2, y)
+            mesh.append(((x, y, x2, y2), quad))
+    return img.transform((w, out_h), Image.MESH, mesh, Image.BICUBIC)
+
+
+FACTS_NOTE = ("* The % Daily Value (DV) tells you how much a nutrient in a serving of food contributes to a "
+              "daily diet. 2,000 calories a day is used for general nutrition advice.")
+FACTS = [
+    (0, "Total Fat", "8g", "10%", "line"),
+    (1, "", "Saturated Fat 1g", "5%", "line"),
+    (1, "", "Trans Fat 0g", "", "line"),
+    (0, "Cholesterol", "0mg", "0%", "line"),
+    (0, "Sodium", "160mg", "7%", "line"),
+    (0, "Total Carbohydrate", "37g", "13%", "line"),
+    (1, "", "Dietary Fiber 4g", "14%", "line"),
+    (1, "", "Total Sugars 12g", "", "line"),
+    (2, "", "Includes 10g Added Sugars", "20%", "inset"),
+    (0, "Protein", "3g", "", "line"),
+    (0, "", "Vitamin D 2mcg", "10%", "bar"),
+    (0, "", "Calcium 260mg", "20%", "line"),
+    (0, "", "Iron 8mg", "45%", "line"),
+    (0, "", "Potassium 240mg", "6%", "line"),
+]
+
+
+def spoken(names, calories, rows):
+    """What the app should say for one column: rows are (name, amount, percent)."""
+    out, first = [f"Calories {calories}"], True
+    for name, amount, pct in rows:
+        line = f"Includes {amount} Added Sugars" if name == "Added Sugars" else f"{name} {amount}"
+        if pct:
+            line += f", {pct}" + (" of daily value" if first else "")
+            first = False
+        out.append(line)
+    return names + out
+
+
+def facts_text():
+    rows = []
+    for _, bold, rest, pct, _ in FACTS:
+        if rest.startswith("Includes"):
+            rows.append(("Added Sugars", rest.split()[1], pct))
+        else:
+            words = f"{bold} {rest}".split()
+            rows.append((" ".join(words[:-1]), words[-1], pct))
+    return "\n\n".join(spoken(["Nutrition Facts", "8 servings per container", "Serving size 2/3 cup (55g)"],
+                              "230", rows))
+
+
+def nutrition():
+    label = facts_label(760, "8 servings per container", "2/3 cup (55g)", "230", FACTS, FACTS_NOTE)
+    save("nutrition", photo_like(on_package(label, (190, 60, 50)), angle=3.5, blur=1.0, seed=7), facts_text())
+    can = around_can(on_package(label, (40, 90, 150), margin=60))
+    save("nutrition_can", photo_like(can, angle=-2.5, blur=1.0, seed=8), facts_text())
+
+
+def nutrition_dual():
+    rows = [
+        (0, "Total Fat", ("", "5g", "10g"), ("6%", "13%"), "line"),
+        (1, "", ("Saturated Fat", "2g", "4g"), ("10%", "20%"), "line"),
+        (1, "", ("Trans Fat", "0g", "0g"), ("", ""), "line"),
+        (0, "Cholesterol", ("", "15mg", "30mg"), ("5%", "10%"), "line"),
+        (0, "Sodium", ("", "350mg", "700mg"), ("15%", "30%"), "line"),
+        (0, "Total Carb.", ("", "35g", "70g"), ("13%", "25%"), "line"),
+        (1, "", ("Dietary Fiber", "6g", "12g"), ("21%", "43%"), "line"),
+        (1, "", ("Total Sugars", "7g", "14g"), ("", ""), "line"),
+        (0, "Protein", ("", "9g", "18g"), ("", ""), "line"),
+        (0, "", ("Calcium", "200mg", "400mg"), ("15%", "30%"), "bar"),
+        (0, "", ("Iron", "1mg", "2mg"), ("6%", "10%"), "line"),
+    ]
+    label = facts_label(900, "2 servings per container", "1 cup (255g)", ("220", "440"), rows, FACTS_NOTE,
+                        dual=("Per serving", "Per container"))
+    def column(c):
+        return [((b or r[0]).replace("Carb.", "Carbohydrate"), r[1 + c], p[c]) for _, b, r, p, _ in rows]
+    text = ["Nutrition Facts", "2 servings per container", "Serving size 1 cup (255g)"]
+    text += spoken(["Per serving"], "220", column(0)) + spoken(["Per container"], "440", column(1))
+    save("nutrition_dual", photo_like(on_package(label, (70, 120, 60)), angle=-1.5, blur=1.0, seed=9),
+         "\n\n".join(text))
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    for fn in (letter, medicine, sign, menu, columns):
+    for fn in (letter, medicine, sign, menu, columns, nutrition, nutrition_dual):
         fn()
     print("wrote", sorted(os.listdir(OUT)))

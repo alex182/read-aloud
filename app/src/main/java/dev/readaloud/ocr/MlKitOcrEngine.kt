@@ -28,12 +28,13 @@ class MlKitOcrEngine : OcrEngine {
                 val box = b.boundingBox?.toBox() ?: return@mapNotNull null
                 OcrBlock(
                     lines = b.lines.mapNotNull { l ->
-                        l.boundingBox?.let { OcrLine(l.text, it.toBox(), l.confidence()) }
+                        l.boundingBox?.let { OcrLine(l.text, it.toBox(), l.confidence(), l.slope()) }
                     },
                     box = box
                 )
             }
-        val paragraphs = ReadingOrder.order(ReadingOrder.clean(blocks))
+        val clean = ReadingOrder.clean(blocks)
+        val paragraphs = NutritionLabel.read(clean) ?: ReadingOrder.order(clean)
         val ms = SystemClock.elapsedRealtime() - t0
         Log.i(TAG, "OCR ${bitmap.width}x${bitmap.height}: ${blocks.size} blocks in $ms ms")
         return OcrResult(
@@ -46,6 +47,14 @@ class MlKitOcrEngine : OcrEngine {
     }
 
     private fun Text.Line.confidence(): Float? = runCatching { confidence }.getOrNull()?.takeIf { it > 0f }
+
+    /** From the corners (clockwise from the top left): the average of the top and bottom edges. */
+    private fun Text.Line.slope(): Float {
+        val c = cornerPoints?.takeIf { it.size == 4 } ?: return 0f
+        val dx = (c[1].x - c[0].x) + (c[2].x - c[3].x)
+        val dy = (c[1].y - c[0].y) + (c[2].y - c[3].y)
+        return if (dx <= 0) 0f else (dy.toFloat() / dx).coerceIn(-1f, 1f)
+    }
 
     private fun Rect.toBox() = Box(left, top, right, bottom)
 

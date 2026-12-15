@@ -22,6 +22,8 @@ import dev.readaloud.ui.voice.LocalVoiceSettings
 import dev.readaloud.ui.voice.ReadingColors
 import dev.readaloud.ui.voice.ScreenGestures
 import dev.readaloud.ui.voice.Swipe
+import dev.readaloud.ui.voice.VoiceButton
+import dev.readaloud.ui.voice.VoiceSettings
 import dev.readaloud.ui.voice.voiceTarget
 
 /** Swipes and two-finger tap that control reading, active only while there is a result. */
@@ -45,14 +47,31 @@ fun rememberReadingGestures(controller: ReaderController): ScreenGestures = reme
     )
 }
 
+/** Turns the app's voice on and off without leaving the text. */
+@Composable
+fun VoiceSwitch(controller: ReaderController, onSettings: (VoiceSettings) -> Unit) {
+    val settings = LocalVoiceSettings.current
+    VoiceButton(
+        label = if (settings.speech) "Voice on" else "Voice off",
+        hint = "Turns my voice on or off. When off, the text is shown but not read aloud.",
+        onActivate = {
+            val on = !settings.speech
+            controller.switchVoice(on) { onSettings(settings.copy(speech = on)) }
+        },
+        modifier = Modifier.fillMaxWidth()
+    )
+}
+
 /** The text being read, as one big control: tap to pause, resume, or read again. */
 @Composable
 fun ResultArea(controller: ReaderController, ui: ReaderUi, modifier: Modifier = Modifier) {
-    val keys = if (LocalVoiceSettings.current.volumeKeys) " Volume down pauses, volume up repeats the sentence." else ""
+    val settings = LocalVoiceSettings.current
+    val keys = if (settings.volumeKeys) " Volume down pauses, volume up repeats the sentence." else ""
     Box(
         modifier.voiceTarget(
             label =
                 when {
+                    !settings.speech -> "Text, voice is off"
                     ui.speaking -> "Pause"
                     ui.finished -> "Read again"
                     else -> "Resume"

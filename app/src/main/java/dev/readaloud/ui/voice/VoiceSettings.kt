@@ -24,6 +24,8 @@ enum class ReadingColors {
 
 /** All user settings (TICKETS.md 0.4). Saved by SettingsRepository; defaults here. */
 data class VoiceSettings(
+    /** The app's voice. Off: text is shown but nothing is spoken (except Help). */
+    val speech: Boolean = true,
     /** Speech rate multiplier: 1.0 is normal. */
     val speechRate: Float = 1.0f,
     /** Size of the text being read, times the theme's body size. */
@@ -31,6 +33,7 @@ data class VoiceSettings(
     val readingColors: ReadingColors = ReadingColors.WHITE_ON_BLACK,
     val activationMode: ActivationMode = ActivationMode.TAP,
     val haptics: Boolean = true,
+    /** Sounds while using the app: spoken names of screens and buttons, and beeps. */
     val earcons: Boolean = true,
     /** Spoken hints while aiming the camera: "Move up", "Move closer"... */
     val aimingHelp: Boolean = true,
@@ -44,7 +47,10 @@ data class VoiceSettings(
     val headsetButton: Boolean = true,
     /** How long a finger rests on a control before its help is spoken. */
     val helpHoldMillis: Long = 700
-)
+) {
+    /** Whether screens and controls say their names. Double tap mode can't be used without them. */
+    val speaksControls: Boolean get() = earcons || activationMode == ActivationMode.DOUBLE_TAP
+}
 
 val LocalVoiceSettings = staticCompositionLocalOf { VoiceSettings() }
 

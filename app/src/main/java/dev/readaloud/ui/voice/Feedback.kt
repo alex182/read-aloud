@@ -55,6 +55,7 @@ class DeviceFeedback(context: Context, private val settings: () -> VoiceSettings
     }
 
     override fun pitch(level: Float) {
+        if (!settings().earcons) return
         val rate = 22050
         val n = rate * 60 / 1000
         val freq = 300.0 + 900.0 * level.coerceIn(0f, 1f)

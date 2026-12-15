@@ -21,6 +21,7 @@ class SettingsRepository(context: Context) {
     private val store = context.applicationContext.store
 
     private object K {
+        val speech = booleanPreferencesKey("speech")
         val rate = floatPreferencesKey("speech_rate")
         val textScale = floatPreferencesKey("text_scale")
         val colors = stringPreferencesKey("reading_colors")
@@ -38,6 +39,7 @@ class SettingsRepository(context: Context) {
         store.data.map { p ->
             val d = VoiceSettings()
             VoiceSettings(
+                speech = p[K.speech] ?: d.speech,
                 speechRate = p[K.rate] ?: d.speechRate,
                 textScale = p[K.textScale] ?: d.textScale,
                 readingColors =
@@ -56,6 +58,7 @@ class SettingsRepository(context: Context) {
 
     suspend fun save(s: VoiceSettings) {
         store.edit { p ->
+            p[K.speech] = s.speech
             p[K.rate] = s.speechRate
             p[K.textScale] = s.textScale
             p[K.colors] = s.readingColors.name
