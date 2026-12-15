@@ -58,6 +58,9 @@ class ReaderController(
     private var text = ""
     private var job: Job? = null
 
+    /** Reads the same picture or file again, once there is one. */
+    private var again: ((intro: String) -> Unit)? = null
+
     init {
         // Follow the speaker while it is saying our text.
         scope.launch {
@@ -88,8 +91,14 @@ class ReaderController(
             voice.speak("Still working.")
             return
         }
+        start(source)
+    }
+
+    private fun start(source: ImageSource, samePicture: Boolean = false, intro: String? = null) {
+        if (!samePicture) again = null
         speaker.stop()
         _ui.value = ReaderUi(phase = ReaderPhase.WORKING)
+        if (intro != null) voice.speak(intro)
         job =
             scope.launch {
                 val slow = launch {
@@ -98,13 +107,15 @@ class ReaderController(
                 }
                 val bitmap =
                     try {
-                        source.capture().also { feedback.earcon(Feedback.Earcon.CAPTURED) }
+                        source.capture().also { if (!samePicture) feedback.earcon(Feedback.Earcon.CAPTURED) }
                     } catch (t: Throwable) {
                         Log.e(TAG, "capture failed", t)
                         slow.cancel()
                         fail("The camera could not take a picture. Try again.")
                         return@launch
                     }
+                // The same picture, for trying the other model on it.
+                again = { start(ImageSource { bitmap }, samePicture = true, intro = it) }
                 feedback.earcon(Feedback.Earcon.WORKING)
                 val result =
                     try {
@@ -129,6 +140,7 @@ class ReaderController(
      * shown and, for slow documents, spoken ("Page 2 of 5").
      */
     fun readDocument(intro: String?, load: suspend (progress: (String) -> Unit) -> String) {
+        again = { readDocument(it, load) }
         speaker.stop()
         _ui.value = ReaderUi(phase = ReaderPhase.WORKING)
         if (intro != null) voice.speak(intro)
@@ -252,9 +264,25 @@ class ReaderController(
         }
     }
 
+    /**
+     * The OCR model was swapped. Reads the picture on screen, or the one being worked on, again
+     * with the new one; while aiming, the next picture uses it.
+     */
+    fun modelChanged(name: String) {
+        val redo = again?.takeIf { _ui.value.phase != ReaderPhase.AIMING }
+        if (redo == null) {
+            voice.speak("Using $name.")
+            return
+        }
+        job?.cancel()
+        stopping = true
+        redo("Reading again with $name.")
+    }
+
     /** Back to the camera for another picture. */
     fun newPicture() {
         job?.cancel()
+        again = null
         stopping = true
         speaker.stop()
         _ui.value = ReaderUi()

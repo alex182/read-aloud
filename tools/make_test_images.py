@@ -332,8 +332,20 @@ def nutrition_dual():
          "\n\n".join(text))
 
 
+def ingredients():
+    text = ("INGREDIENTS: WHOLE GRAIN OATS, SUGAR, CANOLA OIL, RICE FLOUR, HONEY, SALT, BROWN SUGAR SYRUP, "
+            "BAKING SODA, SOY LECITHIN, NATURAL FLAVOR. CONTAINS SOY. MAY CONTAIN ALMOND, PEANUT AND PECAN "
+            "INGREDIENTS.")
+    img = Image.new("RGB", (900, 190), (250, 250, 247))
+    d = ImageDraw.Draw(img)
+    f = font(HELV, 19)
+    for i, line in enumerate(wrap(d, text, f, 860)):
+        d.text((20, 20 + 27 * i), line, font=f, fill=(15, 15, 15))
+    save("ingredients", photo_like(on_package(img, (150, 110, 60), 60), angle=4.5, blur=0.8, seed=10), text)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    for fn in (letter, medicine, sign, menu, columns, nutrition, nutrition_dual):
+    for fn in (letter, medicine, sign, menu, columns, nutrition, nutrition_dual, ingredients):
         fn()
     print("wrote", sorted(os.listdir(OUT)))

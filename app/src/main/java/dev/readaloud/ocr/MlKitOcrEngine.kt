@@ -33,17 +33,9 @@ class MlKitOcrEngine : OcrEngine {
                     box = box
                 )
             }
-        val clean = ReadingOrder.clean(blocks)
-        val paragraphs = NutritionLabel.read(clean) ?: ReadingOrder.order(clean)
         val ms = SystemClock.elapsedRealtime() - t0
-        Log.i(TAG, "OCR ${bitmap.width}x${bitmap.height}: ${blocks.size} blocks in $ms ms")
-        return OcrResult(
-            blocks = paragraphs.map { lines -> OcrBlock(lines, lines.first().box) },
-            text = ReadingOrder.toText(paragraphs),
-            millis = ms,
-            imageWidth = bitmap.width,
-            imageHeight = bitmap.height
-        )
+        Log.i(TAG, "ML Kit ${bitmap.width}x${bitmap.height}: ${blocks.size} blocks in $ms ms")
+        return readingResult(blocks, bitmap, ms)
     }
 
     private fun Text.Line.confidence(): Float? = runCatching { confidence }.getOrNull()?.takeIf { it > 0f }

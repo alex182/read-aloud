@@ -11,6 +11,8 @@ import com.k2fsa.sherpa.onnx.OfflineTtsConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
 import dev.readaloud.ocr.MlKitOcrEngine
+import dev.readaloud.ocr.OcrEngine
+import dev.readaloud.ocr.PaddleOcrEngine
 import dev.readaloud.speech.PiperSpeaker
 import dev.readaloud.speech.SentenceSplitter
 import dev.readaloud.speech.Voice
@@ -132,7 +134,11 @@ class PerfBenchmark {
 
     @Test
     fun ocr() = runBlocking<Unit> {
-        val engine = MlKitOcrEngine()
+        for (engine in listOf(MlKitOcrEngine(), PaddleOcrEngine(app))) ocr(engine)
+    }
+
+    private suspend fun ocr(engine: OcrEngine) {
+        report(engine.javaClass.simpleName)
         report("image     size        median_ms  min_ms")
         for (name in listOf("letter", "medicine", "sign", "menu", "columns")) {
             val bmp = testAssets.open("ocr/$name.png").use { BitmapFactory.decodeStream(it) }

@@ -62,13 +62,11 @@ class SettingsCatalogTest {
     }
 
     @Test
-    fun aimingBeepSaysWhenFeedbackSilencesIt() {
-        val beep = items.first { it.name == "Aiming beep" }
-        assertEquals("On", beep.value(VoiceSettings(aimingBeeps = true)))
-        assertEquals(
-            "On, but sounds are off in Feedback",
-            beep.value(VoiceSettings(aimingBeeps = true, earcons = false))
-        )
+    fun textReaderSwitchesBetweenModels() {
+        val reader = items.first { it.name == "Text reader" }
+        val other = reader.next(VoiceSettings())
+        assertEquals(listOf("Paddle", "ML Kit"), listOf(reader.value(VoiceSettings()), reader.value(other)))
+        assertEquals(VoiceSettings(), reader.next(other))
     }
 
     @Test

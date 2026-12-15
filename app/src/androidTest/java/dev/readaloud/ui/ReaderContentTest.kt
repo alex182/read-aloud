@@ -24,13 +24,19 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.readaloud.FakeSpeaker
 import dev.readaloud.camera.ImageSource
 import dev.readaloud.ocr.MlKitOcrEngine
+import dev.readaloud.ocr.OcrBlock
+import dev.readaloud.ocr.OcrEngine
+import dev.readaloud.ocr.OcrResult
+import dev.readaloud.ocr.SwappableOcr
 import dev.readaloud.ui.reader.ReaderContent
 import dev.readaloud.ui.reader.ReaderController
 import dev.readaloud.ui.reader.rememberReaderController
 import dev.readaloud.ui.theme.ReadAloudTheme
 import dev.readaloud.ui.voice.LocalSpeaker
 import dev.readaloud.ui.voice.LocalVoiceSettings
+import dev.readaloud.ui.voice.OcrModel
 import dev.readaloud.ui.voice.VoiceSettings
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -50,19 +56,20 @@ class ReaderContentTest {
             BitmapFactory.decodeStream(it)
         }
 
-    private fun show(image: () -> Bitmap) {
+    private fun show(ocr: OcrEngine = MlKitOcrEngine(), image: () -> Bitmap) {
         rule.enableAccessibilityChecks()
         rule.setContent {
             CompositionLocalProvider(LocalSpeaker provides speaker, LocalVoiceSettings provides settings) {
                 ReadAloudTheme {
                     Surface(Modifier.fillMaxSize()) {
-                        controller = rememberReaderController(MlKitOcrEngine())
+                        controller = rememberReaderController(ocr)
                         ReaderContent(
                             controller = controller,
                             source = { ImageSource { image() } },
                             onBack = {},
                             light = false,
                             onLight = {},
+                            ocr = ocr,
                             onSettings = {
                                 settings = it
                                 speaker.enabled = it.speech
@@ -172,6 +179,43 @@ class ReaderContentTest {
         rule.waitUntil(15_000) { controller.reading }
         rule.onNodeWithContentDescription("Text, voice is off").assertExists()
         assertTrue(speaker.calls.isEmpty())
+    }
+
+    /** Reads every picture as the name of the model in use. */
+    private class TwoModels : SwappableOcr {
+        override val model = MutableStateFlow(OcrModel.PADDLE)
+
+        override fun use(model: OcrModel) {
+            this.model.value = model
+        }
+
+        override fun useDefault() = use(OcrModel.PADDLE)
+
+        override suspend fun recognize(bitmap: Bitmap) =
+            OcrResult(emptyList<OcrBlock>(), "Text from ${model.value.title}", 1, bitmap.width, bitmap.height)
+    }
+
+    @Test
+    fun swappingTheModelReadsTheSamePictureAgain() {
+        var pictures = 0
+        show(TwoModels()) {
+            pictures++
+            asset("sign")
+        }
+        tap("Read")
+        rule.waitUntil(5_000) { speaker.last == "Text from Paddle" }
+        tap("Paddle")
+        rule.waitUntil(5_000) { speaker.last == "Text from ML Kit" }
+        assertEquals(1, pictures)
+        assertTrue("Reading again with ML Kit." in speaker.spoken)
+        // While aiming it only changes what the next picture uses.
+        tap("New picture")
+        tap("ML Kit")
+        assertEquals("Using Paddle.", speaker.last)
+        assertEquals(1, pictures)
+        tap("Read")
+        rule.waitUntil(5_000) { speaker.last == "Text from Paddle" }
+        assertEquals(2, pictures)
     }
 
     @Test

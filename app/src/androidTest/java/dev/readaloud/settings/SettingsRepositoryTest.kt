@@ -3,6 +3,7 @@ package dev.readaloud.settings
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.readaloud.ui.voice.ActivationMode
+import dev.readaloud.ui.voice.OcrModel
 import dev.readaloud.ui.voice.ReadingColors
 import dev.readaloud.ui.voice.VoiceSettings
 import kotlinx.coroutines.flow.first
@@ -32,7 +33,8 @@ class SettingsRepositoryTest {
                     headsetButton = false,
                     aimingHelp = false,
                     aimingBeeps = true,
-                    autoCapture = true
+                    autoCapture = true,
+                    ocrModel = OcrModel.ML_KIT
                 )
             repo.save(changed)
             assertEquals(changed, repo.settings.first())

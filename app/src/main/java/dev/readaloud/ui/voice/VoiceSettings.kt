@@ -16,6 +16,15 @@ enum class ActivationMode {
     DOUBLE_TAP
 }
 
+/** What turns pictures into text. Both run on the phone. */
+enum class OcrModel(val title: String) {
+    /** Google ML Kit. */
+    ML_KIT("ML Kit"),
+
+    /** PaddleOCR PP-OCRv6 small: better with small print, dim light and tilted or curved labels. */
+    PADDLE("Paddle")
+}
+
 /** Colors of the text being read. */
 enum class ReadingColors {
     WHITE_ON_BLACK,
@@ -45,6 +54,8 @@ data class VoiceSettings(
     val volumeKeys: Boolean = true,
     /** The headset (or Bluetooth) play/pause button pauses and resumes reading. */
     val headsetButton: Boolean = true,
+    /** The model each reading screen starts with; it can be swapped there. */
+    val ocrModel: OcrModel = OcrModel.PADDLE,
     /** How long a finger rests on a control before its help is spoken. */
     val helpHoldMillis: Long = 700
 ) {

@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dev.readaloud.ui.voice.ActivationMode
+import dev.readaloud.ui.voice.OcrModel
 import dev.readaloud.ui.voice.ReadingColors
 import dev.readaloud.ui.voice.VoiceSettings
 import kotlinx.coroutines.flow.Flow
@@ -32,6 +33,7 @@ class SettingsRepository(context: Context) {
         val headsetButton = booleanPreferencesKey("headset_button")
         val aimingHelp = booleanPreferencesKey("aiming_help")
         val aimingBeeps = booleanPreferencesKey("aiming_beeps")
+        val ocrModel = stringPreferencesKey("ocr_model")
         val autoCapture = booleanPreferencesKey("auto_capture")
     }
 
@@ -52,6 +54,7 @@ class SettingsRepository(context: Context) {
                 headsetButton = p[K.headsetButton] ?: d.headsetButton,
                 aimingHelp = p[K.aimingHelp] ?: d.aimingHelp,
                 aimingBeeps = p[K.aimingBeeps] ?: d.aimingBeeps,
+                ocrModel = p[K.ocrModel]?.let { v -> OcrModel.entries.firstOrNull { it.name == v } } ?: d.ocrModel,
                 autoCapture = p[K.autoCapture] ?: d.autoCapture
             )
         }
@@ -69,6 +72,7 @@ class SettingsRepository(context: Context) {
             p[K.headsetButton] = s.headsetButton
             p[K.aimingHelp] = s.aimingHelp
             p[K.aimingBeeps] = s.aimingBeeps
+            p[K.ocrModel] = s.ocrModel.name
             p[K.autoCapture] = s.autoCapture
         }
     }

@@ -46,7 +46,7 @@ id=$("${A[@]}" shell content query --uri content://media/external/images/media -
 "${A[@]}" logcat -c
 "${A[@]}" shell am start -W -a android.intent.action.VIEW -t image/png --grant-read-uri-permission \
   -d "content://media/external/images/media/$id" -n dev.readaloud/.MainActivity >/dev/null; sleep 6
-check "OCR on a shared image" '"${A[@]}" logcat -d -s ReadAloud.OCR:I | grep -q "5 blocks"'
+check "OCR on a shared image" '"${A[@]}" logcat -d -s ReadAloud.OCR:I | grep -qE "PaddleOCR .*: 5 lines"'
 check "reads it aloud" '"${A[@]}" logcat -d -s ReadAloud.TTS:I | grep -q "first audio"'
 check "text stays out of the log" '! "${A[@]}" logcat -d | grep -q AMOXICILLIN'
 check "playing" '[ "$(state)" = state=PLAYING ]'

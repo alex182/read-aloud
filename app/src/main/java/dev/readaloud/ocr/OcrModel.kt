@@ -1,6 +1,8 @@
 package dev.readaloud.ocr
 
 import android.graphics.Bitmap
+import dev.readaloud.ui.voice.OcrModel
+import kotlinx.coroutines.flow.StateFlow
 
 /** An axis-aligned box in image pixels. Plain data so reading order is unit-testable. */
 data class Box(val left: Int, val top: Int, val right: Int, val bottom: Int) {
@@ -37,4 +39,31 @@ data class OcrResult(
 /** Text recognition on the phone. */
 interface OcrEngine {
     suspend fun recognize(bitmap: Bitmap): OcrResult
+
+    /** Loads the model ahead of the first picture, if that takes a while. */
+    suspend fun prepare() = Unit
+}
+
+/** An engine with more than one model, which the reading screens can swap. */
+interface SwappableOcr : OcrEngine {
+    val model: StateFlow<OcrModel>
+
+    /** Uses [model] from the next picture on, until [useDefault]. */
+    fun use(model: OcrModel)
+
+    /** Back to the model chosen in Settings. */
+    fun useDefault()
+}
+
+/** Puts recognized blocks in the order to read them: as a nutrition label, or as ordinary text. */
+internal fun readingResult(blocks: List<OcrBlock>, bitmap: Bitmap, millis: Long): OcrResult {
+    val clean = ReadingOrder.clean(blocks)
+    val paragraphs = NutritionLabel.read(clean) ?: ReadingOrder.order(clean)
+    return OcrResult(
+        blocks = paragraphs.map { lines -> OcrBlock(lines, lines.first().box) },
+        text = ReadingOrder.toText(paragraphs),
+        millis = millis,
+        imageWidth = bitmap.width,
+        imageHeight = bitmap.height
+    )
 }

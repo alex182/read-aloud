@@ -44,6 +44,7 @@ import dev.readaloud.camera.TextFrameAnalyzer
 import dev.readaloud.ocr.AimingAdvisor
 import dev.readaloud.ocr.AimingCoach
 import dev.readaloud.ocr.OcrEngine
+import dev.readaloud.ocr.SwappableOcr
 import dev.readaloud.ui.theme.Dimens
 import dev.readaloud.ui.theme.Palette
 import dev.readaloud.ui.theme.toColor
@@ -110,6 +111,7 @@ fun ReaderScreen(
             source = { imageOverride ?: camera ?: ImageSource { error("Camera is not ready") } },
             onBack = onBack,
             onSettings = onSettings,
+            ocr = ocr,
             light = light,
             onLight = {
                 val c = camera
@@ -139,7 +141,11 @@ fun rememberReaderController(ocr: OcrEngine): ReaderController {
     val feedback = LocalFeedback.current
     val scope = rememberCoroutineScope()
     val keys = LocalHardwareKeys.current
+    // Each visit starts with the model chosen in Settings.
+    remember(ocr) { (ocr as? SwappableOcr)?.useDefault() }
     val controller = remember { ReaderController(speaker, ocr, feedback, scope, voice) }
+    val model = (ocr as? SwappableOcr)?.model?.collectAsState()?.value
+    LaunchedEffect(ocr, model) { ocr.prepare() }
     DisposableEffect(controller) {
         keys?.controls = controller
         onDispose {
@@ -162,6 +168,7 @@ fun ReaderContent(
     light: Boolean,
     onLight: () -> Unit,
     onSettings: (VoiceSettings) -> Unit = {},
+    ocr: OcrEngine? = null,
     preview: @Composable () -> Unit
 ) {
     val ui by controller.ui.collectAsState()
@@ -230,7 +237,7 @@ fun ReaderContent(
                     )
                 }
             }
-            VoiceSwitch(controller, onSettings)
+            SwitchRow(controller, ocr, onSettings)
             ButtonRow {
                 if (result) {
                     VoiceButton(

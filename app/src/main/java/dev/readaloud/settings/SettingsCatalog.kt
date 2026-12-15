@@ -1,6 +1,7 @@
 package dev.readaloud.settings
 
 import dev.readaloud.ui.voice.ActivationMode
+import dev.readaloud.ui.voice.OcrModel
 import dev.readaloud.ui.voice.ReadingColors
 import dev.readaloud.ui.voice.VoiceSettings
 
@@ -27,6 +28,7 @@ object SettingsCatalog {
             ActivationMode.TAP to "Tap to use",
             ActivationMode.DOUBLE_TAP to "Double tap to use"
         )
+    val ocrModels = listOf(OcrModel.PADDLE, OcrModel.ML_KIT).map { it to it.title }
     val textSizes = listOf(1.0f to "Large", 1.3f to "Larger", 1.7f to "Largest")
 
     private fun <T> nameOf(list: List<Pair<T, String>>, v: T) =
@@ -134,27 +136,25 @@ object SettingsCatalog {
             ),
             Section(
                 "Camera",
-                "Help with aiming the camera, and taking the picture by itself.",
+                "How pictures are turned into text, help with aiming, and taking the picture by itself.",
                 listOf(
                     Item(
-                        "Aiming help",
-                        "Tap to turn spoken aiming help on or off, like Move up or Move closer.",
-                        { onOff(it.aimingHelp) },
-                        { it.copy(aimingHelp = !it.aimingHelp) }
+                        "Text reader",
+                        "Tap to choose which model I start with to turn pictures into text. " +
+                            "Paddle makes fewer mistakes with small print " +
+                            "and dim light. ML Kit is Google's. " +
+                            "You can also swap them while reading.",
+                        { nameOf(ocrModels, it.ocrModel) },
+                        { it.copy(ocrModel = after(ocrModels, it.ocrModel)) }
                     ),
-                    Item(
-                        "Aiming beep",
-                        "Tap to turn the aiming beep on or off. The beep gets higher the more text the camera sees.",
-                        {
-                            if (it.aimingBeeps &&
-                                !it.earcons
-                            ) {
-                                "On, but sounds are off in Feedback"
-                            } else {
-                                onOff(it.aimingBeeps)
-                            }
-                        },
-                        { it.copy(aimingBeeps = !it.aimingBeeps) }
+                    switches(
+                        "Aiming help",
+                        "Tap to choose how I help you aim the camera: voice, like Move up or Move closer; a beep " +
+                            "that gets higher the more text the camera sees; both; or neither. " +
+                            "The beep also needs sounds turned on in Feedback.",
+                        listOf("Voice and beep", "Voice only", "Beep only", "Off"),
+                        { it.aimingHelp to it.aimingBeeps },
+                        { s, a, b -> s.copy(aimingHelp = a, aimingBeeps = b) }
                     ),
                     Item(
                         "Auto picture",

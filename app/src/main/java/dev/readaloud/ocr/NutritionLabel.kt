@@ -277,15 +277,25 @@ object NutritionLabel {
         val found = mutableListOf<Pair<Row, ValueLine>>()
         for (column in columns) {
             val shift = if (column.size < 3) 0.0 else (-10..10).map { it * pitch / 20 }.maxBy { fit(column, it) }
-            val taken = mutableSetOf<Row>()
+            val taken = mutableMapOf<Row, MutableList<Box>>()
             for (v in column.sortedBy { v -> beside(v, shift)?.let { abs(it.y - v.y - shift) } ?: pitch }) {
                 val row = beside(v, shift)
-                if (row == null || !taken.add(row)) unplaced = true else found += row to v
+                val others = row?.let { taken.getOrPut(it) { mutableListOf() } }
+                val box = v.line.box
+                // "5g" and "6%" can be separate pieces of one row, but not one above the other.
+                if (row == null || others!!.any { overlap(it, box) > minOf(it.width, box.width) / 2 }) {
+                    unplaced = true
+                } else {
+                    others += box
+                    found += row to v
+                }
             }
         }
         for ((row, v) in found) row.values += v.values
         return unplaced
     }
+
+    private fun overlap(a: Box, b: Box) = minOf(a.right, b.right) - maxOf(a.left, b.left)
 
     /** Where the second column starts, on "per serving / per container" labels; null if one column. */
     private fun columnSplit(rows: List<Row>): Double? {

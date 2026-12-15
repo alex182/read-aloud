@@ -4,8 +4,8 @@ import android.app.Application
 import android.media.AudioManager
 import dev.readaloud.camera.ImageSource
 import dev.readaloud.controls.HardwareKeys
-import dev.readaloud.ocr.MlKitOcrEngine
 import dev.readaloud.ocr.OcrEngine
+import dev.readaloud.ocr.SelectedOcrEngine
 import dev.readaloud.settings.SettingsRepository
 import dev.readaloud.speech.PiperSpeaker
 import dev.readaloud.speech.Speaker
@@ -46,7 +46,7 @@ class ReadAloudApp : Application() {
         private set
     val announcer = Announcer()
 
-    val ocr: OcrEngine by lazy { MlKitOcrEngine() }
+    val ocr: OcrEngine by lazy { SelectedOcrEngine(this) { settings.ocrModel } }
 
     /** Debug builds only: replaces the camera with an image file (see MainActivity). */
     @Volatile

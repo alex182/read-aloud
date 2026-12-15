@@ -194,9 +194,18 @@ It speaks for itself; it does not need TalkBack. OCR and speech run entirely on 
     - it also showed that `in_dev` dropped env vars like `VARIANT`, so the earlier "release" checks had really run the debug build. Fixed in lib.sh.
 - **Left:** install on the phone, run bench.sh there, and check TalkBack double-tap. The user installs with host `adb install`.
 
-### T17 [ ] Open OCR model (optional)
-- Test PaddleOCR PP-OCRv5 mobile (det + rec) running through ONNX Runtime, as a fully open `OcrEngine`.
-- Compare its accuracy and speed with ML Kit on the T7 test set, and offer it as a setting if it is good enough.
+### T17 [x] Open OCR model
+- *Done, with PP-OCRv6 small instead of v5:* `PaddleOcrEngine` (detector + recognizer) on ONNX Runtime, sharing sherpa-onnx's `libonnxruntime.so` (`tools/match_ort_version.py`).
+- It is the default; Settings, Camera, "Text reader" changes that. A button on the reading screens swaps models for that visit and reads the same picture again.
+- If it fails to load or run, ML Kit takes over. Aiming still uses ML Kit.
+- 36 computer-made hard images (small print, blur, tilt, curves, dim, glare), on the emulator, 2026-12-15:
+
+| | Nutrition facts exactly right | Ingredients | Mail | Prescriptions | Median |
+|---|---|---|---|---|---|
+| PP-OCRv6 small | 96.3% | 100% | 98.6% | 99.5% | 404 ms |
+| ML Kit | 80.2% | 93.9% | 88.9% | 97.0% | 348 ms |
+
+- The models add 31 MB; the APK budget went from 125 to 155 MB. Not yet measured on real packages.
 
 ### T18 [ ] More voices and languages (optional)
 - A voice-pack screen; extra Piper voices installed by sideloading a file, since the app has no network.

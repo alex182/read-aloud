@@ -147,9 +147,9 @@ androidComponents {
             val sizeCheck =
                 tasks.register<CheckApkSize>("check${name}ApkSize") {
                     apkDir.set(variant.artifacts.get(SingleArtifact.APK))
-                    // Phone build (arm64 only) is ~112 MB; both ABIs ~160 MB.
+                    // Phone build (arm64 only) is ~144 MB (31 MB of it the PaddleOCR models); both ABIs ~192 MB.
                     val phoneOnly = (findProperty("readaloud.abis") as String?)?.trim() == "arm64-v8a"
-                    maxMegabytes.set(if (phoneOnly) 125 else 175)
+                    maxMegabytes.set(if (phoneOnly) 155 else 205)
                 }
             tasks.matching { it.name == "assemble$name" }.configureEach { finalizedBy(sizeCheck) }
         }
@@ -172,6 +172,7 @@ dependencies {
     implementation(libs.mlkit.text.recognition)
     // On-device TTS; fetched and checksummed by scripts/fetch-models.sh.
     implementation(files("libs/sherpa-onnx.aar"))
+    implementation(files("libs/onnxruntime-java.jar"))
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui.base)

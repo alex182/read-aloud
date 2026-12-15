@@ -14,10 +14,8 @@ import org.junit.runner.RunWith
  * Runs OCR on the photo-like test images (tools/make_test_images.py) and compares with the text
  * a reader should hear: words found (recall) and words in the right order (LCS).
  */
-@RunWith(AndroidJUnit4::class)
-class MlKitOcrEngineTest {
+abstract class OcrEngineTest(private val engine: OcrEngine) {
     private val assets = InstrumentationRegistry.getInstrumentation().context.assets
-    private val engine = MlKitOcrEngine()
 
     private fun words(s: String) = s
         .lowercase()
@@ -34,7 +32,7 @@ class MlKitOcrEngineTest {
         return dp[a.size][b.size]
     }
 
-    private fun check(name: String) = runBlocking {
+    protected fun check(name: String) = runBlocking {
         val bmp = assets.open("ocr/$name.png").use { BitmapFactory.decodeStream(it) }
         val expected = assets.open("ocr/$name.txt").bufferedReader().readText()
         val result = engine.recognize(bmp)
@@ -72,4 +70,13 @@ class MlKitOcrEngineTest {
     @Test fun nutritionOnACan() = checkExactly("nutrition_can")
 
     @Test fun nutritionPerServingAndContainer() = checkExactly("nutrition_dual")
+}
+
+@RunWith(AndroidJUnit4::class)
+class MlKitOcrEngineTest : OcrEngineTest(MlKitOcrEngine())
+
+@RunWith(AndroidJUnit4::class)
+class PaddleOcrEngineTest : OcrEngineTest(PaddleOcrEngine(InstrumentationRegistry.getInstrumentation().targetContext)) {
+    /** Long lines of small capitals, at an angle: every ingredient must be there. */
+    @Test fun ingredients() = check("ingredients")
 }

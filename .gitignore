@@ -9,6 +9,9 @@ local.properties
 third_party/downloads/
 app/libs/*.aar
 app/src/main/assets/tts/
+app/src/main/assets/ocr/
+app/src/main/jniLibs/
+app/libs/onnxruntime-java.jar
 *.keystore
 *.jks
 

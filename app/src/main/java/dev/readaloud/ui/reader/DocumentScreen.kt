@@ -105,7 +105,7 @@ fun DocumentScreen(
                         )
                     }
             }
-            VoiceSwitch(controller, onSettings)
+            SwitchRow(controller, ocr, onSettings)
             ButtonRow {
                 VoiceButton(
                     label = "Another",
