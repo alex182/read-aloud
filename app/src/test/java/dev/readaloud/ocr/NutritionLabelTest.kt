@@ -29,7 +29,10 @@ class NutritionLabelTest {
     private fun line(text: String, left: Int, top: Int, right: Int) =
         block(listOf(OcrLine(text, Box(left, top, right, top + 30))))
 
-    private fun read(blocks: List<OcrBlock>) = NutritionLabel.read(blocks)?.map { p -> p.joinToString(" ") { it.text } }
+    private fun read(blocks: List<OcrBlock>, vararg first: String) =
+        NutritionLabel.read(blocks, first.toList())?.map { p ->
+            p.joinToString(" ") { it.text }
+        }
 
     private val facts =
         listOf(
@@ -86,6 +89,39 @@ class NutritionLabelTest {
         assertEquals(facts, withText("2/3 cup (55g)", "213 cup (559)"))
         assertEquals(facts, withText("Vitamin D 2mcg", "VitaminD 2mcg"))
         assertEquals(facts, withText("% Daily Value*", "96 Daily Value"))
+    }
+
+    @Test
+    fun lostPercentagesAreMentioned() {
+        val noSodium = read(fixture("nutrition").filter { it.lines[0].text != "7%" })!!
+        assertTrue("$noSodium", "Sodium 160mg, percentage not clear" in noSodium)
+        assertTrue("Protein 3g" in noSodium && "Trans Fat 0g" in noSodium) // these never had one
+        assertEquals(1, noSodium.count { "not clear" in it })
+        // When most are lost, one sentence says so.
+        val none = read(fixture("nutrition").filter { !it.lines[0].text.matches(Regex("""\d+%""")) })!!
+        assertTrue("Sodium 160mg" in none)
+        assertEquals(listOf("Some percentages were not clear."), none.filter { "not clear" in it })
+    }
+
+    @Test
+    fun chosenNutrientsComeFirst() {
+        val said = read(fixture("nutrition"), "Sodium", "Added Sugars", "Cholesterol")!!
+        assertEquals(
+            listOf(
+                "Sodium 160mg, 7% of daily value",
+                "Includes 10g Added Sugars, 20%",
+                "Cholesterol 0mg, 0%",
+                "Calories 230",
+                "Total Fat 8g, 10%"
+            ),
+            said.subList(3, 8)
+        )
+        assertEquals(facts.size, said.size) // moved, not repeated
+        assertEquals("Vitamin C not found", read(fixture("nutrition"), "Vitamin C")!![3])
+        // On a two-column label, first in each column.
+        val dual = read(fixture("nutrition_dual"), "Sodium")!!
+        assertEquals("Sodium 350mg, 15% of daily value", dual[dual.indexOf("Per serving") + 1])
+        assertEquals("Sodium 700mg, 30% of daily value", dual[dual.indexOf("Per container") + 1])
     }
 
     @Test

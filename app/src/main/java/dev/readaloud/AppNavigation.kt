@@ -33,20 +33,23 @@ object Routes {
         "document?uri=${Uri.encode(uri.toString())}&intro=${Uri.encode(intro ?: "")}"
 }
 
-/** [incoming] is a file shared with, or opened in, the app; it's read as soon as it arrives. */
+/** [incoming] is handled as soon as it arrives: a file is read, or the camera opens. */
 @Composable
-fun AppNavigation(app: ReadAloudApp, incoming: StateFlow<Uri?>, onIncomingHandled: () -> Unit) {
+fun AppNavigation(app: ReadAloudApp, incoming: StateFlow<Incoming?>, onIncomingHandled: () -> Unit) {
     val nav = rememberNavController()
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) nav.navigate(Routes.document(uri, null)) { popUpTo(Routes.HOME) }
         }
     LaunchedEffect(incoming) {
-        incoming.collect { uri ->
-            if (uri != null) {
-                nav.navigate(Routes.document(uri, null)) { popUpTo(Routes.HOME) }
-                onIncomingHandled()
+        incoming.collect { request ->
+            val route = when (request) {
+                is Incoming.File -> Routes.document(request.uri, null)
+                Incoming.Camera -> Routes.READER
+                null -> return@collect
             }
+            nav.navigate(route) { popUpTo(Routes.HOME) }
+            onIncomingHandled()
         }
     }
     // No transition animations (TICKETS.md 0.3).

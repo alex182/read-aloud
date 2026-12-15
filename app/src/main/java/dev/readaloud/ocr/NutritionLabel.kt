@@ -38,8 +38,12 @@ object NutritionLabel {
     private val servingsPer = Regex("""(?i)^(?!\W*per\b).*servings?\s+per""")
     private val ingredients = Regex("""(?i)^\W*(ingredients?|contains|allergens?)\b""")
 
-    /** The label as paragraphs, then any other text in the picture; null if this is not a label. */
-    fun read(blocks: List<OcrBlock>): List<List<OcrLine>>? {
+    /**
+     * The label as paragraphs, then any other text in the picture; null if this is not a label.
+     * The facts named in [first] ("Sodium", "Calories") come before the others, in that order, and
+     * are said to be missing if the label doesn't have them or they couldn't be read.
+     */
+    fun read(blocks: List<OcrBlock>, first: List<String> = emptyList()): List<List<OcrLine>>? {
         val lines = blocks.flatMap { it.lines }
         val title = lines.firstOrNull { hasWords(it.text, "nutrition", "facts") }
         val heading = lines.filter { isDailyValueHeading(it.text) }
@@ -90,26 +94,49 @@ object NutritionLabel {
 
         val split = columnSplit(unique)
         val columns = if (split == null) 1 else 2
+        var lostPercent = unplaced
+        var saidLost = false
         for (c in 0 until columns) {
             if (columns ==
                 2
             ) {
                 say(columnNames?.get(c) ?: if (c == 0) "First column" else "Second column", unique[0].line)
             }
-            calories?.let { (line, numbers) ->
+            fun valuesOf(row: Row) = row.values.sortedBy { it.left }
+                .filter { split == null || (it.centerX < split) == (c == 0) }
+
+            // Rows that should have a percentage. If most do, the others were lost, not left out.
+            val due = unique.filter { it.nutrient.percentExpected && valuesOf(it).isNotEmpty() }
+            val lost = due.filter { row -> valuesOf(row).none { it.kind == Kind.PERCENT } }.toSet()
+            val mostRead = lost.size * 2 <= due.size
+            if (!mostRead && (heading.isNotEmpty() || lost.size < due.size)) lostPercent = true
+            if (mostRead && lost.isNotEmpty()) saidLost = true
+            var explained = false
+            fun sayCalories() = calories?.let { (line, numbers) ->
                 val n = if (columns == 2 && numbers.size != 2) null else numbers.getOrNull(c)
                 say(if (n == null) "Calories, amount not clear" else "Calories $n", line)
             }
-            var explained = false
-            for (row in unique.sortedBy { Nutrients.all.indexOf(it.nutrient) }) {
-                val values = row.values.sortedBy { it.left }
-                    .filter { split == null || (it.centerX < split) == (c == 0) }
-                val text = describe(row.nutrient, values, explain = !explained)
+
+            fun sayRow(row: Row) {
+                val text = describe(row.nutrient, valuesOf(row), explain = !explained) +
+                    if (mostRead && row in lost) ", percentage not clear" else ""
                 explained = explained || "%" in text
                 say(text, row.line)
             }
+            for (name in first) {
+                val row = unique.firstOrNull { it.nutrient.name == name }
+                when {
+                    name == "Calories" && calories != null -> sayCalories()
+                    row != null -> sayRow(row)
+                    else -> say("$name not found", unique[0].line)
+                }
+            }
+            if ("Calories" !in first) sayCalories()
+            unique.filter { it.nutrient.name !in first }
+                .sortedBy { Nutrients.all.indexOf(it.nutrient) }
+                .forEach { sayRow(it) }
         }
-        if (unplaced) say("Some percentages were not clear.", unique.last().line)
+        if (lostPercent && !saidLost) say("Some percentages were not clear.", unique.last().line)
 
         used += rowLines
         used += heading

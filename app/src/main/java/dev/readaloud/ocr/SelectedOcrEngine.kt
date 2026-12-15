@@ -4,23 +4,25 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.util.Log
 import dev.readaloud.ui.voice.OcrModel
+import dev.readaloud.ui.voice.VoiceSettings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Both OCR models: [default] is the one chosen in Settings, and a reading screen can [use] the other. */
-class SelectedOcrEngine(context: Context, private val default: () -> OcrModel) : SwappableOcr {
-    private val _model = MutableStateFlow(default())
+/** Both OCR models, starting with the one chosen in Settings; a reading screen can [use] the other. */
+class SelectedOcrEngine(context: Context, private val settings: () -> VoiceSettings) : SwappableOcr {
+    private val nutrientsFirst = { settings().nutrientsFirst.filter { it.isNotEmpty() } }
+    private val _model = MutableStateFlow(settings().ocrModel)
     override val model: StateFlow<OcrModel> = _model.asStateFlow()
-    private val mlKit by lazy { MlKitOcrEngine() }
-    private val paddle by lazy { PaddleOcrEngine(context) }
+    private val mlKit by lazy { MlKitOcrEngine(nutrientsFirst) }
+    private val paddle by lazy { PaddleOcrEngine(context, nutrientsFirst) }
 
     override fun use(model: OcrModel) {
         _model.value = model
     }
 
-    override fun useDefault() = use(default())
+    override fun useDefault() = use(settings().ocrModel)
 
     override suspend fun recognize(bitmap: Bitmap): OcrResult {
         if (model.value == OcrModel.ML_KIT) return mlKit.recognize(bitmap)

@@ -18,6 +18,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.core.content.IntentCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -35,19 +36,32 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
+/** What the app was asked to do when it was opened from somewhere other than its icon. */
+sealed interface Incoming {
+    /** Read a picture or PDF, shared with the app or opened with it. */
+    data class File(val uri: Uri) : Incoming
+
+    /** Open the camera: from the home screen shortcut or the Quick Settings tile. */
+    data object Camera : Incoming
+}
+
 class MainActivity : ComponentActivity() {
-    /** A picture or PDF shared with the app or opened with it. */
-    private val incoming = MutableStateFlow<Uri?>(null)
+    private val incoming = MutableStateFlow<Incoming?>(null)
     private lateinit var headset: HeadsetSession
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        incoming.value = fileFrom(intent)
+        incoming.value = request(intent)
     }
 
-    private fun fileFrom(intent: Intent?): Uri? = when (intent?.action) {
-        Intent.ACTION_SEND -> intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
-        Intent.ACTION_VIEW -> intent.data
+    private fun request(intent: Intent?): Incoming? = when (intent?.action) {
+        Intent.ACTION_SEND ->
+            IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.let(Incoming::File)
+
+        Intent.ACTION_VIEW -> intent.data?.let(Incoming::File)
+
+        ACTION_READ_TEXT -> Incoming.Camera
+
         else -> null
     }
 
@@ -55,7 +69,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application as ReadAloudApp
-        if (savedInstanceState == null) incoming.value = fileFrom(intent)
+        if (savedInstanceState == null) incoming.value = request(intent)
         // Volume keys change the speech volume, not the ringer, whether or not anything is playing.
         volumeControlStream = AudioManager.STREAM_MUSIC
         headset = HeadsetSession(this, app.keys)
@@ -115,5 +129,10 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         // Never keep talking from the background.
         (application as ReadAloudApp).speaker.stop()
+    }
+
+    companion object {
+        /** Also written out in res/xml/shortcuts.xml. */
+        const val ACTION_READ_TEXT = "dev.readaloud.READ_TEXT"
     }
 }

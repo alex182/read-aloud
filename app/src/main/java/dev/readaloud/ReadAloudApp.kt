@@ -46,7 +46,7 @@ class ReadAloudApp : Application() {
         private set
     val announcer = Announcer()
 
-    val ocr: OcrEngine by lazy { SelectedOcrEngine(this) { settings.ocrModel } }
+    val ocr: OcrEngine by lazy { SelectedOcrEngine(this) { settings } }
 
     /** Debug builds only: replaces the camera with an image file (see MainActivity). */
     @Volatile

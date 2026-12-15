@@ -6,7 +6,7 @@ import dev.readaloud.ui.voice.ReadingColors
 import dev.readaloud.ui.voice.VoiceSettings
 
 /**
- * Every setting, grouped into sections of at most three so each screen keeps to four big
+ * Every setting, grouped into sections of at most three so each section keeps to four big
  * controls (three settings and Back). A setting is one button: its label says the current
  * value, and tapping it moves to the next value.
  */
@@ -61,6 +61,27 @@ object SettingsCatalog {
             }
         )
     }
+
+    /** What can be heard first on a nutrition label, most asked for first. */
+    val nutrients =
+        listOf(
+            "Calories", "Sodium", "Total Carbohydrate", "Added Sugars", "Total Sugars", "Protein", "Saturated Fat",
+            "Total Fat", "Dietary Fiber", "Cholesterol", "Potassium"
+        )
+
+    /** One of the three places to fill; taps skip what the other two already have. */
+    private fun nutrient(place: Int, name: String) = Item(
+        name,
+        "Tap to choose what to hear ${listOf("first", "second", "third")[place]} on a nutrition label. " +
+            "The rest of the label follows. None leaves the label in its printed order.",
+        { it.nutrientsFirst[place].ifEmpty { "None" } },
+        { s ->
+            val taken = s.nutrientsFirst.filterIndexed { i, n -> i != place && n.isNotEmpty() }
+            val choices = listOf("") + nutrients.filter { it !in taken }
+            val next = choices[(choices.indexOf(s.nutrientsFirst[place]) + 1) % choices.size]
+            s.copy(nutrientsFirst = s.nutrientsFirst.mapIndexed { i, n -> if (i == place) next else n })
+        }
+    )
 
     val sections =
         listOf(
@@ -164,6 +185,11 @@ object SettingsCatalog {
                         { it.copy(autoCapture = !it.autoCapture) }
                     )
                 )
+            ),
+            Section(
+                "Nutrition labels",
+                "Choose up to three facts to hear first, like sodium or calories.",
+                listOf(nutrient(0, "First"), nutrient(1, "Second"), nutrient(2, "Third"))
             )
         )
 }

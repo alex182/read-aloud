@@ -37,6 +37,9 @@ scripts/emu-tap.sh "Text size: Large" >/dev/null; sleep 2   # a setting change i
 "${A[@]}" shell input keyevent KEYCODE_BACK; sleep 1
 check "screens and settings" 'alive'
 
+"${A[@]}" shell am start -W -a dev.readaloud.READ_TEXT -n dev.readaloud/.MainActivity >/dev/null; sleep 3
+check "shortcut opens the camera" '"${A[@]}" shell "uiautomator dump /sdcard/ui.xml >/dev/null; cat /sdcard/ui.xml" | grep -q "Light off"'
+
 # A picture opened with the app (the camera can't see text on the emulator).
 "${A[@]}" push app/src/androidTest/assets/ocr/medicine.png /sdcard/Download/smoke-medicine.png >/dev/null
 "${A[@]}" shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE \

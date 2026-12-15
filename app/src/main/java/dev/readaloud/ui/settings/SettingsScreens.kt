@@ -19,13 +19,13 @@ import dev.readaloud.ui.voice.VoiceButton
 import dev.readaloud.ui.voice.VoiceScreen
 import dev.readaloud.ui.voice.VoiceSettings
 
-/** Settings: the three sections and Back. */
+/** Settings: the sections and Back. */
 @Composable
 fun SettingsScreen(onSection: (Int) -> Unit, onBack: () -> Unit) {
     val sections = SettingsCatalog.sections
     VoiceScreen(
         title = "Settings",
-        hint = "Four buttons, top to bottom: ${sections.joinToString(", ") { it.name }}, Back.",
+        hint = "Buttons, top to bottom: ${sections.joinToString(", ") { it.name }}, Back.",
         modifier = Modifier.fillMaxSize()
     ) {
         ButtonColumn("Settings") {

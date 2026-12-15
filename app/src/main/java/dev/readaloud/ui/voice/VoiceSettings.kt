@@ -54,6 +54,8 @@ data class VoiceSettings(
     val volumeKeys: Boolean = true,
     /** The headset (or Bluetooth) play/pause button pauses and resumes reading. */
     val headsetButton: Boolean = true,
+    /** Up to three facts to hear first on a nutrition label; "" for a place not used. */
+    val nutrientsFirst: List<String> = listOf("", "", ""),
     /** The model each reading screen starts with; it can be swapped there. */
     val ocrModel: OcrModel = OcrModel.PADDLE,
     /** How long a finger rests on a control before its help is spoken. */

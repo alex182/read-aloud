@@ -21,7 +21,7 @@ It speaks for itself; it does not need TalkBack. OCR and speech run entirely on 
 - Every control speaks its name when touched, and gives a haptic tick.
 - **Default activation, "Tap to act":** one tap does the action and speaks what happened. Long-press speaks help for that control.
 - **Optional activation, "Touch to hear, double-tap to act":** this is a setting.
-- No more than 4 controls on any screen, each a large block. Gestures work anywhere on the screen, so the user never has to find a small target.
+- Few controls on any screen, each a large block: at most 4, or 5 on the reading screens and the Settings list. Gestures work anywhere on the screen, so the user never has to find a small target.
 - **Hardware keys:** while the app is speaking, Volume Down stops speech and Volume Up repeats it. This is a setting.
 - If TalkBack *is* running, the app stops speaking for itself and leaves speech to TalkBack (T15). Content descriptions stay correct either way.
 
@@ -210,3 +210,8 @@ It speaks for itself; it does not need TalkBack. OCR and speech run entirely on 
 ### T18 [ ] More voices and languages (optional)
 - A voice-pack screen; extra Piper voices installed by sideloading a file, since the app has no network.
 - A Kokoro int8 voice as a "high quality" choice, if T13 shows it is fast enough on the 8a.
+
+### T19 [x] Quick start and nutrients first
+- "Read text" app shortcut (long-press the icon, drag to the home screen) and Quick Settings tile (`ReadTextTile`): both open the camera, as does the resizable home screen widget (`ReadTextWidget`). A locked phone asks to be unlocked first.
+- Settings, "Nutrition labels": up to three facts read first, after the serving size. A chosen fact that isn't on the label, or couldn't be read, is said to be "not found".
+- Next ideas agreed with the user: live reading, find a word, medicine labels, saved readings, copy and share.

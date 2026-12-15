@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Read Aloud</string>
+    <string name="read_text">Read text</string>
+    <string name="read_text_long">Read text with the camera</string>
+    <string name="widget_description">One big button that opens the camera to read text aloud</string>
 </resources>

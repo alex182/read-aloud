@@ -31,6 +31,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <!-- Share a picture or PDF to Read Aloud, or open one with it (T10). -->
             <intent-filter android:label="Read aloud">
                 <action android:name="android.intent.action.SEND" />
@@ -46,6 +47,27 @@
                 <data android:mimeType="application/pdf" />
             </intent-filter>
         </activity>
+        <service
+            android:name=".ReadTextTile"
+            android:exported="true"
+            android:icon="@drawable/ic_read_text"
+            android:label="@string/read_text"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <receiver
+            android:name=".ReadTextWidget"
+            android:exported="false"
+            android:label="@string/read_text">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_read_text" />
+        </receiver>
     </application>
 
 </manifest>

@@ -56,9 +56,14 @@ interface SwappableOcr : OcrEngine {
 }
 
 /** Puts recognized blocks in the order to read them: as a nutrition label, or as ordinary text. */
-internal fun readingResult(blocks: List<OcrBlock>, bitmap: Bitmap, millis: Long): OcrResult {
+internal fun readingResult(
+    blocks: List<OcrBlock>,
+    bitmap: Bitmap,
+    millis: Long,
+    nutrientsFirst: List<String>
+): OcrResult {
     val clean = ReadingOrder.clean(blocks)
-    val paragraphs = NutritionLabel.read(clean) ?: ReadingOrder.order(clean)
+    val paragraphs = NutritionLabel.read(clean, nutrientsFirst) ?: ReadingOrder.order(clean)
     return OcrResult(
         blocks = paragraphs.map { lines -> OcrBlock(lines, lines.first().box) },
         text = ReadingOrder.toText(paragraphs),

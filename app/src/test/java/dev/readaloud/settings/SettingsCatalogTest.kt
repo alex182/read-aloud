@@ -11,7 +11,7 @@ class SettingsCatalogTest {
 
     @Test
     fun atMostThreeSettingsPerSection() {
-        assertTrue(SettingsCatalog.sections.size <= 3)
+        assertTrue(SettingsCatalog.sections.size <= 4)
         assertTrue(SettingsCatalog.sections.all { it.items.size <= 3 })
     }
 
@@ -67,6 +67,21 @@ class SettingsCatalogTest {
         val other = reader.next(VoiceSettings())
         assertEquals(listOf("Paddle", "ML Kit"), listOf(reader.value(VoiceSettings()), reader.value(other)))
         assertEquals(VoiceSettings(), reader.next(other))
+    }
+
+    @Test
+    fun nutrientPlacesNeverRepeatAChoice() {
+        val (first, second) = SettingsCatalog.sections.first { it.name == "Nutrition labels" }.items
+        var s = first.next(VoiceSettings())
+        assertEquals("First: Calories", first.label(s))
+        s = second.next(s)
+        assertEquals(listOf("Calories", "Sodium", ""), s.nutrientsFirst)
+        repeat(SettingsCatalog.nutrients.size) {
+            s = first.next(s)
+            assertNotEquals("Sodium", s.nutrientsFirst[0])
+        }
+        val known = dev.readaloud.ocr.Nutrients.all.map { it.name } + "Calories"
+        assertTrue(known.containsAll(SettingsCatalog.nutrients))
     }
 
     @Test

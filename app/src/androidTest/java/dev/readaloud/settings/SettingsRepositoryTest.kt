@@ -34,6 +34,7 @@ class SettingsRepositoryTest {
                     aimingHelp = false,
                     aimingBeeps = true,
                     autoCapture = true,
+                    nutrientsFirst = listOf("Sodium", "", "Added Sugars"),
                     ocrModel = OcrModel.ML_KIT
                 )
             repo.save(changed)

@@ -25,7 +25,8 @@ import kotlinx.coroutines.withContext
  * PaddleOCR's PP-OCRv6 small, run with ONNX Runtime: one model marks where the lines of text are,
  * a second reads each line. The models are in the APK (scripts/fetch-models.sh).
  */
-class PaddleOcrEngine(private val context: Context) : OcrEngine {
+class PaddleOcrEngine(private val context: Context, private val nutrientsFirst: () -> List<String> = { emptyList() }) :
+    OcrEngine {
     private class Models(val find: OrtSession, val read: OrtSession, val characters: List<String>)
 
     private val env by lazy { OrtEnvironment.getEnvironment() }
@@ -65,7 +66,7 @@ class PaddleOcrEngine(private val context: Context) : OcrEngine {
             }
             val ms = SystemClock.elapsedRealtime() - t0
             Log.i(TAG, "PaddleOCR ${bitmap.width}x${bitmap.height}: ${lines.size} lines in $ms ms (finding $found)")
-            readingResult(TextRegions.blocks(lines), bitmap, ms)
+            readingResult(TextRegions.blocks(lines), bitmap, ms, nutrientsFirst())
         }
     }
 

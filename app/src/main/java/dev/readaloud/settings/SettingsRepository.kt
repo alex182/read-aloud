@@ -33,6 +33,7 @@ class SettingsRepository(context: Context) {
         val headsetButton = booleanPreferencesKey("headset_button")
         val aimingHelp = booleanPreferencesKey("aiming_help")
         val aimingBeeps = booleanPreferencesKey("aiming_beeps")
+        val nutrientsFirst = stringPreferencesKey("nutrients_first")
         val ocrModel = stringPreferencesKey("ocr_model")
         val autoCapture = booleanPreferencesKey("auto_capture")
     }
@@ -54,6 +55,7 @@ class SettingsRepository(context: Context) {
                 headsetButton = p[K.headsetButton] ?: d.headsetButton,
                 aimingHelp = p[K.aimingHelp] ?: d.aimingHelp,
                 aimingBeeps = p[K.aimingBeeps] ?: d.aimingBeeps,
+                nutrientsFirst = p[K.nutrientsFirst]?.split("|")?.takeIf { it.size == 3 } ?: d.nutrientsFirst,
                 ocrModel = p[K.ocrModel]?.let { v -> OcrModel.entries.firstOrNull { it.name == v } } ?: d.ocrModel,
                 autoCapture = p[K.autoCapture] ?: d.autoCapture
             )
@@ -72,6 +74,7 @@ class SettingsRepository(context: Context) {
             p[K.headsetButton] = s.headsetButton
             p[K.aimingHelp] = s.aimingHelp
             p[K.aimingBeeps] = s.aimingBeeps
+            p[K.nutrientsFirst] = s.nutrientsFirst.joinToString("|")
             p[K.ocrModel] = s.ocrModel.name
             p[K.autoCapture] = s.autoCapture
         }

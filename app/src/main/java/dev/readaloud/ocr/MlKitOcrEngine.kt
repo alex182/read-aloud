@@ -17,7 +17,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
  * ML Kit Text Recognition v2, Latin script, with the model bundled in the APK: it runs on the
  * phone and never downloads anything (the app has no network permission anyway).
  */
-class MlKitOcrEngine : OcrEngine {
+class MlKitOcrEngine(private val nutrientsFirst: () -> List<String> = { emptyList() }) : OcrEngine {
     private val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
 
     override suspend fun recognize(bitmap: Bitmap): OcrResult {
@@ -35,7 +35,7 @@ class MlKitOcrEngine : OcrEngine {
             }
         val ms = SystemClock.elapsedRealtime() - t0
         Log.i(TAG, "ML Kit ${bitmap.width}x${bitmap.height}: ${blocks.size} blocks in $ms ms")
-        return readingResult(blocks, bitmap, ms)
+        return readingResult(blocks, bitmap, ms, nutrientsFirst())
     }
 
     private fun Text.Line.confidence(): Float? = runCatching { confidence }.getOrNull()?.takeIf { it > 0f }

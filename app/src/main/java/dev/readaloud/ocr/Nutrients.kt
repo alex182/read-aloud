@@ -5,6 +5,9 @@ package dev.readaloud.ocr
  * used only to check which percentage belongs to which nutrient; null if none is printed.
  */
 internal class Nutrient(val name: String, val unit: String, val daily: Double?, vararg spellings: String) {
+    /** Labels print a percentage for this whenever they list it. Protein has a daily value but rarely shows one. */
+    val percentExpected = daily != null && name != "Protein"
+
     /** Each way the name is printed, as words ready for comparing. */
     val spellings: List<List<String>> =
         (listOf(name) + spellings)
