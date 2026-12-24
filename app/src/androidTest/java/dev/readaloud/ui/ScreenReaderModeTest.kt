@@ -91,7 +91,7 @@ class ScreenReaderModeTest {
         val text = rule.onNodeWithContentDescription("Pause")
         val actions = text.fetchSemanticsNode().config[SemanticsActions.CustomActions]
         assertEquals(
-            listOf("Next sentence", "Previous sentence", "Repeat sentence", "Start again", "Stop"),
+            listOf("Next sentence", "Previous sentence", "Repeat sentence", "Start again", "Stop", "Copy sentence"),
             actions.map { it.label }
         )
         rule.runOnIdle { actions.first { it.label == "Next sentence" }.action() }

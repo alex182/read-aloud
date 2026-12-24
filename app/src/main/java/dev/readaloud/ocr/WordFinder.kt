@@ -24,15 +24,31 @@ class WordFinder(val wanted: String, start: Long) {
     /** How near the middle of the picture, and how large, the word is: 0 to 1. Null when it is not in view. */
     fun level(now: Long): Float? = last?.takeIf { found && now - it.at <= AGREE_WITHIN }?.level
 
-    /** Returns something to say, or null. */
-    fun onFrame(width: Int, height: Int, blocks: List<OcrBlock>, now: Long): String? {
-        val lines = FrameText.tidy(ReadingOrder.clean(blocks), width).flatMap { it.lines }
-        val match = find(wanted, lines)
+    /** Where in the frame the word is, or null when it is not in view. */
+    fun box(now: Long): Box? = last?.takeIf { found && now - it.at <= AGREE_WITHIN }?.box
+
+    /** Returns something to say, or null. Directions are within [view], the part of the frame on screen. */
+    fun onFrame(
+        width: Int,
+        height: Int,
+        blocks: List<OcrBlock>,
+        now: Long,
+        view: Box = Box(0, 0, width, height)
+    ): String? {
+        val match = find(wanted, width, blocks)
         val before = last
         if (match == null) return missing(now, before)
         val (text, box) = match
         hits = if (before != null && now - before.at <= AGREE_WITHIN) hits + 1 else 1
-        last = Sighting(text, box, where(box, width, height), level(box, width, height), now)
+        val inView = Box(box.left - view.left, box.top - view.top, box.right - view.left, box.bottom - view.top)
+        last =
+            Sighting(
+                text,
+                box,
+                where(inView, view.width, view.height),
+                level(inView, view.width, view.height),
+                now
+            )
         val s = last!!
         if (!found) {
             // Once may be a misreading.
@@ -84,6 +100,10 @@ class WordFinder(val wanted: String, start: Long) {
             return LiveReader.similarity(a, b) >= 0.8f
         }
 
+        /** The same for a whole picture, [width] wide. */
+        fun find(wanted: String, width: Int, blocks: List<OcrBlock>): Pair<String, Box>? =
+            find(wanted, FrameText.tidy(ReadingOrder.clean(blocks), width).flatMap { it.lines })
+
         /** Where [wanted] is, with the text of the line it is on. */
         internal fun find(wanted: String, lines: List<OcrLine>): Pair<String, Box>? {
             val query = words(wanted)
@@ -111,7 +131,7 @@ class WordFinder(val wanted: String, start: Long) {
             }
             val best = (inOneLine + asOne).maxByOrNull { it.first().box.height } ?: apart(query, all.flatten())
             if (best == null) return null
-            val text = best.map { it.line }.distinct().joinToString(" ") { it.text.trim() }
+            val text = best.map { it.line }.distinct().joinToString(" ") { it.text.trim() }.trimEnd('.')
             return text to best.map { it.box }.reduce(::around)
         }
 

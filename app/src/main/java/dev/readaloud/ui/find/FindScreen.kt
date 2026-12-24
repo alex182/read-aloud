@@ -1,7 +1,5 @@
 package dev.readaloud.ui.find
 
-import android.os.SystemClock
-import android.util.Log
 import android.util.Size
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -41,26 +39,20 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import dev.readaloud.BuildConfig
 import dev.readaloud.camera.CameraHandle
 import dev.readaloud.camera.CameraPreview
-import dev.readaloud.camera.TextFrameAnalyzer
 import dev.readaloud.camera.switchLight
-import dev.readaloud.ocr.WordFinder
 import dev.readaloud.ui.reader.CameraPermissionGate
 import dev.readaloud.ui.theme.Dimens
 import dev.readaloud.ui.theme.Palette
 import dev.readaloud.ui.theme.toColor
 import dev.readaloud.ui.voice.ButtonRow
-import dev.readaloud.ui.voice.Feedback
-import dev.readaloud.ui.voice.LocalFeedback
 import dev.readaloud.ui.voice.LocalScreenReader
 import dev.readaloud.ui.voice.LocalSpeaker
 import dev.readaloud.ui.voice.LocalVoiceSettings
 import dev.readaloud.ui.voice.VoiceButton
 import dev.readaloud.ui.voice.VoiceScreen
 import dev.readaloud.ui.voice.voiceTarget
-import kotlinx.coroutines.delay
 
 /** Type a word, then point the camera around: it says where the word is, and beeps faster near it. */
 @Composable
@@ -161,62 +153,26 @@ fun FindEntry(wanted: String, onChange: (String) -> Unit, onFind: () -> Unit, on
 @Composable
 private fun Looking(wanted: String, onAnother: () -> Unit, onBack: () -> Unit) {
     val speaker by rememberUpdatedState(LocalSpeaker.current)
-    val feedback = LocalFeedback.current
     var camera by remember { mutableStateOf<CameraHandle?>(null) }
     var light by remember { mutableStateOf(false) }
-    val name = wanted.trim()
-    val finder = remember { WordFinder(name, SystemClock.elapsedRealtime()) }
-    var shown by remember { mutableStateOf("Looking for $name") }
-    val analyzer =
-        remember {
-            TextFrameAnalyzer { w, h, blocks, _ ->
-                finder.onFrame(w, h, blocks, SystemClock.elapsedRealtime())?.let {
-                    // scripts/e2e.sh checks this line. Debug builds only.
-                    if (BuildConfig.DEBUG) Log.i("ReadAloud.Find", "find: $it")
-                    shown = it
-                    speaker.speak(it)
-                }
-            }
-        }
-    DisposableEffect(analyzer) {
-        onDispose {
-            analyzer.enabled = false
-            analyzer.close()
-        }
-    }
+    val finding = rememberFinding(wanted.trim()) ?: return
     val view = LocalView.current
     DisposableEffect(view) {
         view.keepScreenOn = true
         onDispose { view.keepScreenOn = false }
     }
-    // Faster and higher the nearer the word is to the middle, and the larger.
-    LaunchedEffect(finder) {
-        while (true) {
-            val level = finder.level(SystemClock.elapsedRealtime())
-            if (level == null) {
-                delay(100)
-                continue
-            }
-            if (!speaker.state.value.speaking) {
-                feedback.pitch(level)
-                feedback.haptic(Feedback.Haptic.TICK)
-            }
-            delay((900 - 750 * level).toLong())
-        }
-    }
     FindContent(
-        name = name,
-        shown = shown,
-        onWhere = { speaker.speak(finder.status(SystemClock.elapsedRealtime())) },
+        name = finding.name,
+        shown = finding.shown,
+        onWhere = { speaker.speak(finding.status()) },
         onAnother = onAnother,
         light = light,
         onLight = { light = camera.switchLight(light, speaker) },
         onBack = onBack
     ) {
         CameraPreview(
-            analyzer = analyzer,
-            // Words on signs can be far away.
-            analysisSize = Size(1920, 1440),
+            analyzer = finding.analyzer,
+            analysisSize = FIND_SIZE,
             onReady = { camera = it },
             onError = { speaker.speak("The camera could not start.") }
         )
@@ -298,3 +254,6 @@ fun FindContent(
 }
 
 private const val MAX_LENGTH = 40
+
+/** Large camera frames: words on signs can be far away. */
+val FIND_SIZE = Size(1920, 1440)

@@ -1,5 +1,6 @@
 package dev.readaloud.camera
 
+import android.graphics.Bitmap
 import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.camera.core.ExperimentalGetImage
@@ -10,6 +11,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import dev.readaloud.ocr.OcrBlock
+import dev.readaloud.ocr.await
 import dev.readaloud.ocr.toBlocks
 
 /**
@@ -54,6 +56,10 @@ class TextFrameAnalyzer(
             }
         }
     }
+
+    /** The text of a still, upright picture. */
+    suspend fun read(picture: Bitmap): List<OcrBlock> =
+        recognizer.process(InputImage.fromBitmap(picture, 0)).await().toBlocks()
 
     fun close() {
         recognizer.close()

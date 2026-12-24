@@ -44,6 +44,7 @@ class VoiceTarget internal constructor() {
         internal set
     internal var bounds: Rect = Rect.Zero
     internal var onActivate: () -> Unit = {}
+    internal var onHold: ((Offset) -> Boolean)? = null
 }
 
 /** The targets on one VoiceScreen, and which one has focus (shown with a white outline). */
@@ -76,6 +77,8 @@ fun Modifier.voiceTarget(
     hint: String? = null,
     /** Extra named actions, offered by TalkBack's actions menu in place of screen gestures. */
     actions: List<Pair<String, () -> Unit>> = emptyList(),
+    /** For a finger held here, at a place in root coordinates. False gives the help as usual. */
+    onHold: ((Offset) -> Boolean)? = null,
     onActivate: () -> Unit
 ): Modifier {
     val targets = LocalVoiceTargets.current
@@ -86,6 +89,7 @@ fun Modifier.voiceTarget(
         target.label = label
         target.hint = hint
         target.onActivate = onActivate
+        target.onHold = onHold
     }
     DisposableEffect(targets) {
         targets.add(key, target)
@@ -124,6 +128,7 @@ fun Modifier.voiceTarget(
  *
  * Gestures, in both activation modes:
  * - Rest a finger on a control: its name after 200 ms, its help after [VoiceSettings.helpHoldMillis].
+ *   A control may do something of its own instead of the help (hold a line of text to copy it).
  * - Slide: each control the finger reaches is focused and its name spoken. Lifting does nothing.
  *
  * [ActivationMode.TAP]: a quick tap (shorter than the long-press timeout, no sliding) acts.
@@ -277,7 +282,7 @@ fun VoiceScreen(
                             if (!helped && elapsed >= settings.helpHoldMillis) {
                                 helped = true
                                 feedback.haptic(Feedback.Haptic.LONG)
-                                speaker.speak(t.hint ?: t.label)
+                                if (t.onHold?.invoke(down.position + origin) != true) speaker.speak(t.hint ?: t.label)
                             }
                         }
                     }

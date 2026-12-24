@@ -97,11 +97,12 @@ const val HELP_TEXT =
         "To hear text without tapping, choose Settings, Camera, and set Camera reads to Live. " +
         "On a medicine label I say the medicine and the directions first. Always check with your pharmacist " +
         "if something sounds wrong. " +
-        "The Magnifier shows what the camera sees, larger. " +
+        "The Magnifier shows what the camera sees, larger. Its Find button puts a box around a word you type. " +
         "The Voice button, near the bottom of the reading screen, turns my voice off and on. " +
         "Point the camera at a barcode to hear what the product is. For that, the barcode number is sent to " +
         "Open Food Facts, a public product list on the internet. To turn it off, choose Settings, Camera, Notice. " +
         "I also say best by and use by dates. " +
         "After reading a page, choose Next page to add another, or More to copy the text. " +
+        "To copy just one sentence, hold your finger on it. " +
         "To find a word, like a gate number, choose Read text, then Find. " +
         "Everything else stays on your phone."

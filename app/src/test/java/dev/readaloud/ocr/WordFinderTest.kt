@@ -40,6 +40,16 @@ class WordFinderTest {
         assertEquals("Looking for gate 12.", finder.status(now))
     }
 
+    @Test
+    fun directionsAreForThePartOnScreen() {
+        val block = line("Gate 12", 390, 700).let { OcrBlock(listOf(it), it.box) }
+        // Right of the middle of a zoomed-in view, though in the middle of the frame.
+        val view = Box(100, 500, 600, 1000)
+        val said = (1..2).mapNotNull { finder.onFrame(1080, 1440, listOf(block), now + it * 350, view) }
+        assertEquals(listOf("Found. Gate 12. To the right."), said)
+        assertEquals(block.box, finder.box(now + 700))
+    }
+
     private fun find(wanted: String, vararg text: String) =
         WordFinder.find(wanted, text.mapIndexed { i, t -> line(t, 0, i * 300) })?.first
 
@@ -47,6 +57,7 @@ class WordFinderTest {
     fun numbersMustBeExactAndLongWordsNearly() {
         assertNull(find("gate 12", "Gate 13", "Gate 1", "Gate 112"))
         assertEquals("Gates 10-20 Gate 12", find("GATE 12", "Gates 10-20 Gate 12"))
+        assertEquals("Not with alcohol", find("alcohol", "Not with alcohol."))
         assertNotNull(find("B10", "Room B1O"))
         assertNotNull(find("gate 12", "GATE12"))
         assertNotNull(find("restrooms", "Restroorns"))

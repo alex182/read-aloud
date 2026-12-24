@@ -256,6 +256,26 @@ class ReaderContentTest {
     }
 
     @Test
+    fun holdingAFingerOnTextCopiesIt() {
+        show { asset("medicine") }
+        readAndWait()
+        val sentence = controller.ui.value.sentences.first { it.startsWith("Do not take") }
+        val area = rule.onNodeWithContentDescription("Pause").fetchSemanticsNode().boundsInRoot
+        val at = rule.onNodeWithText(sentence, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center
+        rule.onNodeWithContentDescription("Pause").performTouchInput {
+            down(at - area.topLeft)
+            advanceEventTime(1_500)
+            move()
+            up()
+        }
+        rule.waitForIdle()
+        assertEquals("Copied: $sentence", speaker.last)
+        assertEquals(sentence, clipboard())
+        // Neither paused by a tap nor lost: it goes on from the same place.
+        rule.onNodeWithContentDescription("Resume").assertExists()
+    }
+
+    @Test
     fun pagesAreAddedToOneText() {
         var page = "medicine"
         show { asset(page) }

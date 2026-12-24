@@ -108,8 +108,7 @@ fun CopyScreen(lines: List<String>, onBack: () -> Unit) {
 
     fun copy(index: Int) {
         val text = if (index == ALL) lines.joinToString("\n") else lines[index]
-        context.getSystemService(Context.CLIPBOARD_SERVICE).let { it as ClipboardManager }
-            .setPrimaryClip(ClipData.newPlainText("Read Aloud", text))
+        context.copy(text)
         copied = index
         speaker.speak(if (index == ALL) "Copied all of the text." else "Copied line ${index + 1}.")
     }
@@ -171,7 +170,15 @@ fun CopyScreen(lines: List<String>, onBack: () -> Unit) {
                             Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = Dimens.minTarget)
-                                .voiceTarget(label = line, hint = "Tap to copy this line.", onActivate = { copy(i) })
+                                .voiceTarget(
+                                    label = line,
+                                    hint = "Tap to copy this line.",
+                                    onHold = {
+                                        copy(i)
+                                        true
+                                    },
+                                    onActivate = { copy(i) }
+                                )
                                 .background(
                                     (if (on) Palette.HIGHLIGHT_BG else Palette.SURFACE).toColor(),
                                     RoundedCornerShape(8.dp)
@@ -182,6 +189,10 @@ fun CopyScreen(lines: List<String>, onBack: () -> Unit) {
         }
     }
 }
+
+/** Puts [text] on the clipboard. Android itself shows that it did. */
+internal fun Context.copy(text: String) =
+    getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Read Aloud", text))
 
 @Composable
 private fun Heading(text: String, live: Boolean = false) = Text(

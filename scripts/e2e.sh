@@ -163,4 +163,17 @@ scripts/emu-tap.sh "Zoom 2" >/dev/null; sleep 1; shot "magnifier-held"; showing 
 if "${A[@]}" shell "uiautomator dump /sdcard/ui.xml >/dev/null; cat /sdcard/ui.xml" | grep -q "Move again"; then
   log "ok   magnifier"; else log "FAIL magnifier: the picture was not held"; fail=1; fi
 
+# Find in the magnifier: in the held picture, then in the moving one.
+find_in_magnifier() {  # word
+  scripts/emu-tap.sh "Find" >/dev/null; sleep 2
+  "${A[@]}" shell input text "$1"; sleep 1
+  "${A[@]}" logcat -c
+  "${A[@]}" shell input keyevent KEYCODE_ENTER
+}
+find_in_magnifier "alcohol"
+said_in ReadAloud.Find find "^Found\\. .*alcohol.*box around it"; sleep 1; shot "magnifier-find-held"
+"${A[@]}" logcat -c
+scripts/emu-tap.sh "Move again" >/dev/null
+said_in ReadAloud.Find find "^Found\\. .*alcohol"; shot "magnifier-find-live"
+
 [ $fail -eq 0 ] && log "PASSED; screenshots in $OUT" || die "FAILED"

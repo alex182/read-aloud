@@ -1,5 +1,6 @@
 package dev.readaloud.ui.magnifier
 
+import dev.readaloud.ocr.Box
 import dev.readaloud.ui.voice.MagnifierColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -37,5 +38,13 @@ class MagnificationTest {
         val white = Magnification.matrix(MagnifierColors.BLACK_ON_WHITE)!!
         assertEquals(listOf(0f, 0f, 0f), apply(white, print))
         assertTrue(apply(white, paper).all { it > 254 })
+    }
+
+    @Test
+    fun knowsWhichPartIsOnScreen() {
+        // Fills a square: the sides are cut off a wide picture.
+        assertEquals(Box(100, 0, 300, 200), Magnification.visible(400, 200, 1000, 1000, 1f))
+        assertEquals(Box(150, 50, 250, 150), Magnification.visible(400, 200, 1000, 1000, 2f))
+        assertEquals(10f, Magnification.scale(400, 200, 1000, 1000, 2f), 0.001f)
     }
 }

@@ -1,6 +1,8 @@
 package dev.readaloud.ui.magnifier
 
+import dev.readaloud.ocr.Box
 import dev.readaloud.ui.voice.MagnifierColors
+import kotlin.math.roundToInt
 
 /** Zoom steps and color changes for the magnifier. Plain Kotlin. */
 object Magnification {
@@ -15,6 +17,24 @@ object Magnification {
     fun name(zoom: Float): String {
         val tenths = Math.round(zoom * 10)
         return if (tenths % 10 == 0) "${tenths / 10}" else "${tenths / 10}.${tenths % 10}"
+    }
+
+    /** Screen pixels per picture pixel, for a picture that fills the screen area and is then enlarged by [more]. */
+    fun scale(width: Int, height: Int, areaWidth: Int, areaHeight: Int, more: Float): Float =
+        maxOf(areaWidth.toFloat() / width, areaHeight.toFloat() / height) * more
+
+    /** The part of a [width] by [height] picture that is on screen then. */
+    fun visible(width: Int, height: Int, areaWidth: Int, areaHeight: Int, more: Float): Box {
+        if (areaWidth <= 0 || areaHeight <= 0) return Box(0, 0, width, height)
+        val scale = scale(width, height, areaWidth, areaHeight, more)
+        val x = areaWidth / scale / 2
+        val y = areaHeight / scale / 2
+        return Box(
+            (width / 2f - x).roundToInt(),
+            (height / 2f - y).roundToInt(),
+            (width / 2f + x).roundToInt(),
+            (height / 2f + y).roundToInt()
+        )
     }
 
     /**

@@ -244,6 +244,7 @@ It speaks for itself; it does not need TalkBack. OCR and speech run entirely on 
 ### T23 [x] Magnifier
 - A Home button. Zoom 1 to 8 (pinch to 10), four color modes, the light, and tap to hold the picture still and drag it around. It opens with the zoom and colors last used.
 - The camera zooms as far as it can; the screen does the rest.
+- "Find" looks for a typed word as in T24 and draws a yellow box around it, in the moving picture and in a held one, which moves to show it. "Stop" ends it. With it, this screen has one control more than 0.2 allows.
 - **Not yet tried on a real phone.**
 
 ### T24 [x] Find a word
@@ -261,5 +262,5 @@ It speaks for itself; it does not need TalkBack. OCR and speech run entirely on 
 - To make room, the reading screen's Back button is now under More, as "Main screen". Android's own Back still leaves at once.
 
 ### T27 [x] Copy
-- "More", beside the Voice button with text on screen, has Copy: tap a line to copy it, or "Copy all". Lines are as printed. It works for camera pictures, photos and PDFs, not for live reading.
+- "More", beside the Voice button with text on screen, has Copy: tap a line to copy it, or "Copy all". Lines are as printed. Holding a finger on the text while reading copies the sentence under it (instead of giving help). It works for camera pictures, photos and PDFs, not for live reading.
 - More also has the model swap, which used to have its own button there, and "Main screen".

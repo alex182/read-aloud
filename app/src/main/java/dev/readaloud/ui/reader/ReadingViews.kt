@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,14 +21,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import dev.readaloud.ocr.OcrEngine
 import dev.readaloud.ocr.SwappableOcr
 import dev.readaloud.ui.theme.Dimens
 import dev.readaloud.ui.theme.Palette
 import dev.readaloud.ui.theme.toColor
+import dev.readaloud.ui.voice.LocalSpeaker
 import dev.readaloud.ui.voice.LocalVoiceSettings
 import dev.readaloud.ui.voice.OcrModel
 import dev.readaloud.ui.voice.ReadingColors
@@ -132,6 +139,16 @@ private fun VoiceSwitch(controller: ReaderController, onSettings: (VoiceSettings
 @Composable
 fun ResultArea(controller: ReaderController, ui: ReaderUi, modifier: Modifier = Modifier) {
     val settings = LocalVoiceSettings.current
+    val context = LocalContext.current
+    val speaker = LocalSpeaker.current
+    val list = rememberLazyListState()
+    var top by remember { mutableFloatStateOf(0f) }
+
+    fun copy(sentence: String) {
+        controller.hush()
+        context.copy(sentence)
+        speaker.speak("Copied: $sentence")
+    }
     val keys = if (settings.volumeKeys) " Volume down pauses, volume up repeats the sentence." else ""
     Box(
         modifier.voiceTarget(
@@ -144,22 +161,28 @@ fun ResultArea(controller: ReaderController, ui: ReaderUi, modifier: Modifier = 
                 },
             hint =
                 "Tap to pause or resume. Swipe right for the next sentence, left for the previous one. " +
-                    "Swipe down to stop, up to start again." + keys,
+                    "Swipe down to stop, up to start again. Hold a finger on some text to copy it." + keys,
             actions = listOf(
                 "Next sentence" to { controller.next() },
                 "Previous sentence" to { controller.previous() },
                 "Repeat sentence" to { controller.repeat() },
                 "Start again" to { controller.restart() },
-                "Stop" to { controller.stop() }
+                "Stop" to { controller.stop() },
+                "Copy sentence" to { ui.sentences.getOrNull(ui.current)?.let(::copy) }
             ),
+            onHold = { at ->
+                val y = at.y - top
+                val held = list.layoutInfo.visibleItemsInfo.firstOrNull { y >= it.offset && y < it.offset + it.size }
+                held?.let { ui.sentences.getOrNull(it.index) }?.let(::copy) != null
+            },
             onActivate = { controller.togglePause() }
         )
-    ) { SentenceList(ui) }
+    ) { SentenceList(ui, list, onTop = { top = it }) }
 }
 
 /** The recognized text, large, with the sentence being read highlighted and kept in view. */
 @Composable
-fun SentenceList(ui: ReaderUi) {
+private fun SentenceList(ui: ReaderUi, list: LazyListState, onTop: (Float) -> Unit) {
     val settings = LocalVoiceSettings.current
     val base = MaterialTheme.typography.bodyLarge
     val style = base.copy(
@@ -171,9 +194,11 @@ fun SentenceList(ui: ReaderUi) {
     // Yellow text gets a white highlight; white text a yellow one. Both are black-on-light, 7:1+.
     val textColor = if (yellow) Palette.YELLOW else Palette.WHITE
     val highlight = if (yellow) Palette.WHITE else Palette.HIGHLIGHT_BG
-    val list = rememberLazyListState()
     LaunchedEffect(ui.current) { if (ui.current in ui.sentences.indices) list.animateScrollToItem(ui.current) }
-    LazyColumn(state = list, modifier = Modifier.fillMaxSize().padding(16.dp)) {
+    LazyColumn(
+        state = list,
+        modifier = Modifier.fillMaxSize().padding(16.dp).onGloballyPositioned { onTop(it.positionInRoot().y) }
+    ) {
         itemsIndexed(ui.sentences) { i, s ->
             val on = i == ui.current
             Text(
