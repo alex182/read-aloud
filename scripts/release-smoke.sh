@@ -24,6 +24,9 @@ check "voice loads" '"${A[@]}" logcat -d -s ReadAloud.TTS:I | grep -q "loaded in
 scripts/emu-tap.sh "Read text" >/dev/null; sleep 4
 check "camera screen" 'alive'
 "${A[@]}" shell input keyevent KEYCODE_BACK; sleep 1
+scripts/emu-tap.sh "Magnifier" >/dev/null; sleep 4
+check "magnifier" 'alive'
+"${A[@]}" shell input keyevent KEYCODE_BACK; sleep 1
 scripts/emu-tap.sh "Read a photo" >/dev/null; sleep 2
 "${A[@]}" shell input keyevent KEYCODE_BACK; sleep 1
 scripts/emu-tap.sh "Settings" >/dev/null; sleep 2

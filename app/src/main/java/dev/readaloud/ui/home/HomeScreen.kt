@@ -20,21 +20,22 @@ import dev.readaloud.ui.voice.VoiceScreen
 /** What the screen says when it opens, for each activation mode. */
 fun homeHint(mode: ActivationMode) = when (mode) {
     ActivationMode.TAP ->
-        "Four buttons, top to bottom: Read text, Read a photo, Settings, Help. " +
+        "Five buttons, top to bottom: Read text, Magnifier, Read a photo, Settings, Help. " +
             "Tap a button to use it. Rest your finger on a button to hear it, and keep it there for help."
 
     ActivationMode.DOUBLE_TAP ->
-        "Four buttons, top to bottom: Read text, Read a photo, Settings, Help. " +
+        "Five buttons, top to bottom: Read text, Magnifier, Read a photo, Settings, Help. " +
             "Touch a button to hear it, then double tap anywhere to use it."
 }
 
 /**
- * Four big buttons filling the screen. "Read text" is the largest and on top, where a thumb
+ * Five big buttons filling the screen. "Read text" is the largest and on top, where a thumb
  * lands first.
  */
 @Composable
 fun HomeScreen(
     onReadText: () -> Unit,
+    onMagnifier: () -> Unit,
     onReadPhoto: () -> Unit,
     onSettings: () -> Unit,
     onHelp: () -> Unit,
@@ -58,6 +59,12 @@ fun HomeScreen(
                 hint = "Opens the camera. Point it at a page, label or sign, then tap the screen to hear the text.",
                 onActivate = onReadText,
                 modifier = Modifier.fillMaxWidth().weight(2f)
+            )
+            VoiceButton(
+                label = "Magnifier",
+                hint = "Shows what the camera sees, larger and with stronger colors if you like.",
+                onActivate = onMagnifier,
+                modifier = Modifier.fillMaxWidth().weight(1f)
             )
             VoiceButton(
                 label = "Read a photo",
@@ -87,5 +94,14 @@ const val HELP_TEXT =
         "and tap anywhere on the screen. While I am reading, swipe down to stop, swipe up to start again, " +
         "and swipe left or right to go back or forward one sentence. Volume down pauses and volume up repeats the " +
         "sentence; hold a volume key to change the volume. A headset button pauses and plays. " +
+        "To hear text without tapping, choose Settings, Camera, and set Camera reads to Live. " +
+        "On a medicine label I say the medicine and the directions first. Always check with your pharmacist " +
+        "if something sounds wrong. " +
+        "The Magnifier shows what the camera sees, larger. " +
         "The Voice button, near the bottom of the reading screen, turns my voice off and on. " +
-        "Everything stays on your phone: Read Aloud never uses the internet."
+        "Point the camera at a barcode to hear what the product is. For that, the barcode number is sent to " +
+        "Open Food Facts, a public product list on the internet. To turn it off, choose Settings, Camera, Notice. " +
+        "I also say best by and use by dates. " +
+        "After reading a page, choose Next page to add another, or More to copy the text. " +
+        "To find a word, like a gate number, choose Read text, then Find. " +
+        "Everything else stays on your phone."

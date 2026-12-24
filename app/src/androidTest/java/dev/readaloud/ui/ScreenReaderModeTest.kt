@@ -61,7 +61,7 @@ class ScreenReaderModeTest {
 
     @Test
     fun screensAreAnnouncedByTalkBackNotTheApp() {
-        show { HomeScreen(onReadText = {}, onReadPhoto = {}, onSettings = {}, onHelp = {}) }
+        show { HomeScreen(onReadText = {}, onMagnifier = {}, onReadPhoto = {}, onSettings = {}, onHelp = {}) }
         rule.waitForIdle()
         assertTrue("app spoke: ${speaker.spoken}", speaker.spoken.isEmpty())
         rule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Read Aloud")).assertExists()

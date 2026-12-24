@@ -6,8 +6,8 @@ import dev.readaloud.ui.voice.ReadingColors
 import dev.readaloud.ui.voice.VoiceSettings
 
 /**
- * Every setting, grouped into sections of at most three so each section keeps to four big
- * controls (three settings and Back). A setting is one button: its label says the current
+ * Every setting, grouped into sections of at most four, so each section keeps to five big
+ * controls with Back. A setting is one button: its label says the current
  * value, and tapping it moves to the next value.
  */
 object SettingsCatalog {
@@ -36,8 +36,6 @@ object SettingsCatalog {
 
     private fun <T> after(list: List<Pair<T, String>>, v: T): T =
         list[(list.indexOfFirst { it.first == v } + 1).mod(list.size)].first
-
-    private fun onOff(b: Boolean) = if (b) "On" else "Off"
 
     /**
      * Two on/off settings in one button, so a section keeps to three buttons. [names] are for
@@ -157,7 +155,7 @@ object SettingsCatalog {
             ),
             Section(
                 "Camera",
-                "How pictures are turned into text, help with aiming, and taking the picture by itself.",
+                "How pictures are turned into text, help with aiming, when the camera reads, and barcodes and dates.",
                 listOf(
                     Item(
                         "Text reader",
@@ -178,18 +176,53 @@ object SettingsCatalog {
                         { s, a, b -> s.copy(aimingHelp = a, aimingBeeps = b) }
                     ),
                     Item(
-                        "Auto picture",
-                        "Tap to turn auto picture on or off. When on, the picture is taken by itself " +
-                            "once the text is in view and still.",
-                        { onOff(it.autoCapture) },
-                        { it.copy(autoCapture = !it.autoCapture) }
+                        "Camera reads",
+                        "Tap to choose when the camera reads: when you tap; by itself, once the text is in view " +
+                            "and still; or live, where I read what the camera sees as you move it. " +
+                            "With live, you can still tap to read small print or a whole label.",
+                        {
+                            when {
+                                it.liveReading -> "Live"
+                                it.autoCapture -> "By itself"
+                                else -> "When I tap"
+                            }
+                        },
+                        {
+                            when {
+                                it.liveReading -> it.copy(liveReading = false, autoCapture = false)
+                                it.autoCapture -> it.copy(liveReading = true, autoCapture = false)
+                                else -> it.copy(autoCapture = true)
+                            }
+                        }
+                    ),
+                    switches(
+                        "Notice",
+                        "Tap to choose what I tell you about when the camera sees it: barcodes, where I say what the " +
+                            "product is; expiry dates, like best by or use by; both; or neither. " +
+                            "Barcodes are the only thing that uses the internet: the number is sent to " +
+                            "Open Food Facts, a public product list.",
+                        listOf("Barcodes and dates", "Barcodes", "Expiry dates", "Nothing"),
+                        { it.barcodes to it.expiryDates },
+                        { s, a, b -> s.copy(barcodes = a, expiryDates = b) }
                     )
                 )
             ),
             Section(
-                "Nutrition labels",
-                "Choose up to three facts to hear first, like sodium or calories.",
-                listOf(nutrient(0, "First"), nutrient(1, "Second"), nutrient(2, "Third"))
+                "Food and medicine",
+                "Choose what to hear first on nutrition labels and medicine labels.",
+                listOf(
+                    nutrient(0, "First"),
+                    nutrient(1, "Second"),
+                    nutrient(2, "Third"),
+                    Item(
+                        "Medicine",
+                        "Tap to choose how I read medicine labels: important parts first, which are the medicine, " +
+                            "the directions, refills and expiry; or in the printed order. I read the whole label " +
+                            "either way.",
+                        { if (it.medicineFirst) "Important first" else "As printed" },
+                        { it.copy(medicineFirst = !it.medicineFirst) }
+                    )
+                )
             )
         )
 }

@@ -38,7 +38,9 @@ data class ReaderUi(
     /** While working on a document: "Page 2 of 5". */
     val progress: String? = null,
     /** Why the last try found no text; shown when the voice is off. */
-    val problem: String? = null
+    val problem: String? = null,
+    /** Pages already read, that the next picture adds to. */
+    val pages: Int = 0
 )
 
 /**
@@ -58,8 +60,20 @@ class ReaderController(
     private var text = ""
     private var job: Job? = null
 
+    /** The text on screen, line by line as printed. */
+    val lines: List<String> get() = text.lines().map(String::trim).filter(String::isNotEmpty)
+
     /** Reads the same picture or file again, once there is one. */
     private var again: ((intro: String) -> Unit)? = null
+
+    /** The text of the pages before the one being read or added. */
+    private var earlier = ""
+
+    /** How many pages [earlier] has. */
+    private var pages = 0
+
+    /** Goes back to the text as it was before [nextPage]. */
+    private var undoPage: (() -> Unit)? = null
 
     init {
         // Follow the speaker while it is saying our text.
@@ -97,7 +111,7 @@ class ReaderController(
     private fun start(source: ImageSource, samePicture: Boolean = false, intro: String? = null) {
         if (!samePicture) again = null
         speaker.stop()
-        _ui.value = ReaderUi(phase = ReaderPhase.WORKING)
+        _ui.value = ReaderUi(phase = ReaderPhase.WORKING, pages = pages)
         if (intro != null) voice.speak(intro)
         job =
             scope.launch {
@@ -167,18 +181,27 @@ class ReaderController(
     }
 
     private fun show(found: String) {
-        text = found
+        text = if (pages == 0) found else "$earlier\n\nPage ${pages + 1}.\n\n$found"
+        undoPage = null
+        // Start at the new page; swiping back goes to the ones before.
+        val start = if (pages == 0) 0 else SentenceSplitter.split(earlier).size
         // scripts/e2e.sh checks this line. Debug builds only: what the user reads stays private.
         if (BuildConfig.DEBUG) Log.i(TAG, "reading: " + found.replace(Regex("\\s+"), " ").take(1000))
         feedback.earcon(Feedback.Earcon.DONE)
         _ui.value =
-            ReaderUi(phase = ReaderPhase.RESULT, sentences = SentenceSplitter.split(text), speaking = speaker.enabled)
-        speaker.speak(text)
+            ReaderUi(
+                phase = ReaderPhase.RESULT,
+                sentences = SentenceSplitter.split(text),
+                current = start,
+                speaking = speaker.enabled,
+                pages = pages
+            )
+        speaker.speak(text, startSentence = start)
     }
 
     private fun fail(message: String) {
         feedback.earcon(Feedback.Earcon.ERROR)
-        _ui.value = ReaderUi(phase = ReaderPhase.AIMING, problem = message)
+        _ui.value = ReaderUi(phase = ReaderPhase.AIMING, problem = message, pages = pages)
         voice.speak(message)
     }
 
@@ -199,6 +222,12 @@ class ReaderController(
             speaker.stop()
             voice.speak("Paused.")
         }
+    }
+
+    /** Pauses without saying so: something else is about to be said. */
+    fun hush() {
+        stopping = true
+        speaker.stop()
     }
 
     fun stop() {
@@ -283,9 +312,43 @@ class ReaderController(
     fun newPicture() {
         job?.cancel()
         again = null
+        earlier = ""
+        pages = 0
+        undoPage = null
         stopping = true
         speaker.stop()
         _ui.value = ReaderUi()
+    }
+
+    /** Back to the camera for another page, which is added to the text. */
+    fun nextPage() {
+        val u = _ui.value
+        if (u.phase != ReaderPhase.RESULT) return
+        val before = Triple(earlier, pages, again)
+        val whole = text
+        undoPage = {
+            text = whole
+            earlier = before.first
+            pages = before.second
+            again = before.third
+            _ui.value = u.copy(speaking = false)
+        }
+        earlier = text
+        pages++
+        again = null
+        stopping = true
+        speaker.stop()
+        _ui.value = ReaderUi(pages = pages)
+    }
+
+    /** Leaves out the page [nextPage] was going to add, and shows the text again, paused. */
+    fun backToText() {
+        val undo = undoPage ?: return
+        job?.cancel()
+        undoPage = null
+        speaker.stop()
+        undo()
+        voice.speak("Back to the text. Tap to go on.")
     }
 
     /** A hint for an empty result, from what the picture looks like. */

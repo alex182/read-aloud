@@ -18,6 +18,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,6 +61,11 @@ fun DocumentScreen(
     val load = { controller.readDocument(intro) { progress -> DocumentLoader(context, ocr).load(uri, progress) } }
     LaunchedEffect(uri) { load() }
 
+    var more by remember { mutableStateOf(false) }
+    if (more && ui.phase == ReaderPhase.RESULT) {
+        MoreScreens(controller, ocr, onHome = null, onClose = { more = false })
+        return
+    }
     VoiceScreen(
         title = "Document",
         hint = "",
@@ -105,7 +113,15 @@ fun DocumentScreen(
                         )
                     }
             }
-            SwitchRow(controller, ocr, onSettings)
+            SwitchRow(
+                controller,
+                ocr,
+                onSettings,
+                onMore = {
+                    controller.hush()
+                    more = true
+                }.takeIf { ui.phase == ReaderPhase.RESULT }
+            )
             ButtonRow {
                 VoiceButton(
                     label = "Another",

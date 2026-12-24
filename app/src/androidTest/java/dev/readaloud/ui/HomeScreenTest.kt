@@ -44,6 +44,7 @@ class HomeScreenTest {
                     Surface(Modifier.fillMaxSize()) {
                         HomeScreen(
                             onReadText = { activated += "Read text" },
+                            onMagnifier = { activated += "Magnifier" },
                             onReadPhoto = { activated += "Read a photo" },
                             onSettings = { activated += "Settings" },
                             onHelp = { activated += "Help" }
@@ -60,7 +61,7 @@ class HomeScreenTest {
     @Test
     fun announcesScreenOnOpen() {
         show()
-        assertTrue(speaker.spoken.first().startsWith("Read Aloud. Four buttons"))
+        assertTrue(speaker.spoken.first().startsWith("Read Aloud. Five buttons"))
     }
 
     @Test
@@ -99,7 +100,7 @@ class HomeScreenTest {
             up()
         }
         rule.waitForIdle()
-        assertEquals(listOf("Read a photo", "Settings", "Help"), speaker.spoken.drop(1))
+        assertEquals(listOf("Magnifier", "Read a photo", "Settings", "Help"), speaker.spoken.drop(1))
         assertTrue(activated.isEmpty())
     }
 

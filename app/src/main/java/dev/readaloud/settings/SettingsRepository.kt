@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dev.readaloud.ui.voice.ActivationMode
+import dev.readaloud.ui.voice.MagnifierColors
 import dev.readaloud.ui.voice.OcrModel
 import dev.readaloud.ui.voice.ReadingColors
 import dev.readaloud.ui.voice.VoiceSettings
@@ -36,6 +37,12 @@ class SettingsRepository(context: Context) {
         val nutrientsFirst = stringPreferencesKey("nutrients_first")
         val ocrModel = stringPreferencesKey("ocr_model")
         val autoCapture = booleanPreferencesKey("auto_capture")
+        val liveReading = booleanPreferencesKey("live_reading")
+        val barcodes = booleanPreferencesKey("barcodes")
+        val expiryDates = booleanPreferencesKey("expiry_dates")
+        val medicineFirst = booleanPreferencesKey("medicine_first")
+        val magnifierZoom = floatPreferencesKey("magnifier_zoom")
+        val magnifierColors = stringPreferencesKey("magnifier_colors")
     }
 
     val settings: Flow<VoiceSettings> =
@@ -57,7 +64,15 @@ class SettingsRepository(context: Context) {
                 aimingBeeps = p[K.aimingBeeps] ?: d.aimingBeeps,
                 nutrientsFirst = p[K.nutrientsFirst]?.split("|")?.takeIf { it.size == 3 } ?: d.nutrientsFirst,
                 ocrModel = p[K.ocrModel]?.let { v -> OcrModel.entries.firstOrNull { it.name == v } } ?: d.ocrModel,
-                autoCapture = p[K.autoCapture] ?: d.autoCapture
+                autoCapture = p[K.autoCapture] ?: d.autoCapture,
+                liveReading = p[K.liveReading] ?: d.liveReading,
+                barcodes = p[K.barcodes] ?: d.barcodes,
+                expiryDates = p[K.expiryDates] ?: d.expiryDates,
+                medicineFirst = p[K.medicineFirst] ?: d.medicineFirst,
+                magnifierZoom = p[K.magnifierZoom] ?: d.magnifierZoom,
+                magnifierColors =
+                    p[K.magnifierColors]?.let { v -> MagnifierColors.entries.firstOrNull { it.name == v } }
+                        ?: d.magnifierColors
             )
         }
 
@@ -77,6 +92,12 @@ class SettingsRepository(context: Context) {
             p[K.nutrientsFirst] = s.nutrientsFirst.joinToString("|")
             p[K.ocrModel] = s.ocrModel.name
             p[K.autoCapture] = s.autoCapture
+            p[K.liveReading] = s.liveReading
+            p[K.barcodes] = s.barcodes
+            p[K.expiryDates] = s.expiryDates
+            p[K.medicineFirst] = s.medicineFirst
+            p[K.magnifierZoom] = s.magnifierZoom
+            p[K.magnifierColors] = s.magnifierColors.name
         }
     }
 }

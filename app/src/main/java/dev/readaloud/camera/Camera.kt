@@ -1,9 +1,12 @@
 package dev.readaloud.camera
 
 import android.graphics.Bitmap
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.Matrix
+import android.graphics.Paint
 import android.util.Log
 import android.util.Size
+import android.view.View
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
@@ -39,6 +42,16 @@ fun interface ImageSource {
 class CameraHandle internal constructor() : ImageSource {
     internal var capture: ImageCapture? = null
     internal var camera: Camera? = null
+
+    /** How far the camera itself can zoom in; 1 is no zoom. */
+    val maxZoom: Float get() = camera?.cameraInfo?.zoomState?.value?.maxZoomRatio ?: 1f
+
+    fun zoom(ratio: Float) {
+        val c = camera ?: return
+        val now = c.cameraInfo.zoomState.value ?: return
+        val wanted = ratio.coerceIn(now.minZoomRatio, now.maxZoomRatio)
+        if (wanted != now.zoomRatio) c.cameraControl.setZoomRatio(wanted)
+    }
 
     val hasTorch: Boolean get() = camera?.cameraInfo?.hasFlashUnit() == true
 
@@ -79,6 +92,12 @@ private fun ImageProxy.toUprightBitmap(): Bitmap {
 fun CameraPreview(
     modifier: Modifier = Modifier,
     analyzer: ImageAnalysis.Analyzer? = null,
+    /** Aiming help (T9): small frames are enough to find text and are fast to scan. */
+    analysisSize: Size = Size(1280, 720),
+    /** Allows [colors], and scaling with a modifier. Uses a little more power. */
+    filtered: Boolean = false,
+    /** A 4x5 color matrix for the picture on screen; null leaves it as it is. */
+    colors: FloatArray? = null,
     onReady: (CameraHandle) -> Unit,
     onError: (Throwable) -> Unit
 ) {
@@ -89,8 +108,9 @@ fun CameraPreview(
         remember {
             PreviewView(context).apply {
                 scaleType = PreviewView.ScaleType.FILL_CENTER
+                if (filtered) implementationMode = PreviewView.ImplementationMode.COMPATIBLE
                 // The preview is decoration for people with some sight; the screen speaks for itself.
-                importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }
         }
     DisposableEffect(lifecycleOwner) {
@@ -105,7 +125,6 @@ fun CameraPreview(
                         .Builder()
                         .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
                         .build()
-                // Aiming help (T9): small frames are enough to find text and are fast to scan.
                 val analysis =
                     analyzer?.let { a ->
                         ImageAnalysis
@@ -116,7 +135,7 @@ fun CameraPreview(
                                     .Builder()
                                     .setResolutionStrategy(
                                         ResolutionStrategy(
-                                            Size(1280, 720),
+                                            analysisSize,
                                             ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER
                                         )
                                     ).build()
@@ -140,5 +159,14 @@ fun CameraPreview(
             handle.camera = null
         }
     }
-    AndroidView(factory = { previewView }, modifier = modifier.fillMaxSize())
+    AndroidView(
+        factory = { previewView },
+        modifier = modifier.fillMaxSize(),
+        update = { v ->
+            if (filtered) {
+                val paint = colors?.let { Paint().apply { colorFilter = ColorMatrixColorFilter(it) } }
+                v.setLayerType(if (paint == null) View.LAYER_TYPE_NONE else View.LAYER_TYPE_HARDWARE, paint)
+            }
+        }
+    )
 }

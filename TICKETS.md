@@ -11,8 +11,9 @@ It speaks for itself; it does not need TalkBack. OCR and speech run entirely on 
 
 ## 0. Ground rules (apply to every ticket)
 
-### 0.1 No network, local models only
-- The app manifest does **not** request `INTERNET`. Android then blocks every network call the app or its libraries try to make, so nothing can leave the phone.
+### 0.1 Local models; the network is only for barcodes
+- Pictures, text and speech never leave the phone. The one thing that uses the internet is the barcode lookup (T21, the user's choice on 2026-12-23): it sends the barcode number to Open Food Facts. Settings, Camera, "Notice" turns it off.
+- `OpenFoodFacts` is the only code that connects. `network_security_config.xml` trusts no certificate for any other site, and the build (`check*NetworkUse`) fails if that file, or the removal of ML Kit's usage-data uploader, is lost. Native code would not be held back by that file; today none of it connects.
 - **OCR:** Google ML Kit Text Recognition v2, *bundled* variant (`com.google.mlkit:text-recognition`). The model ships inside the APK and does not use Play Services downloads. It sits behind an `OcrEngine` interface so an open model can replace it later (T17).
 - **TTS:** [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) running a Piper VITS voice, bundled in the APK. It is pinned to 1.13.8, the last 1.x release: 2.0 removed the built-in espeak-ng phonemizer that Piper voices need ([#4055](https://github.com/k2-fsa/sherpa-onnx/pull/4055)). espeak-ng is GPL-3.0, which is fine for personal use but must be revisited before distributing the app. The system `TextToSpeech` service is never used, because it may use the network and its voice varies by device.
 
@@ -21,7 +22,7 @@ It speaks for itself; it does not need TalkBack. OCR and speech run entirely on 
 - Every control speaks its name when touched, and gives a haptic tick.
 - **Default activation, "Tap to act":** one tap does the action and speaks what happened. Long-press speaks help for that control.
 - **Optional activation, "Touch to hear, double-tap to act":** this is a setting.
-- Few controls on any screen, each a large block: at most 4, or 5 on the reading screens and the Settings list. Gestures work anywhere on the screen, so the user never has to find a small target.
+- Few controls on any screen, each a large block: at most 4, or 5 on Home, the camera screens and in Settings. Gestures work anywhere on the screen, so the user never has to find a small target.
 - **Hardware keys:** while the app is speaking, Volume Down stops speech and Volume Up repeats it. This is a setting.
 - If TalkBack *is* running, the app stops speaking for itself and leaves speech to TalkBack (T15). Content descriptions stay correct either way.
 
@@ -63,7 +64,7 @@ It speaks for itself; it does not need TalkBack. OCR and speech run entirely on 
 ### T3 [x] Android project skeleton
 - Gradle wrapper; AGP 9.x; Kotlin 2.5; Compose BOM; version catalog; ktlint.
 - Package `dev.readaloud`, `minSdk 31`, `targetSdk 37`, arm64-v8a and x86_64 ABIs only.
-- `AndroidManifest.xml` has **no `INTERNET` permission**, and a unit test fails the build if one is ever added.
+- `AndroidManifest.xml` has **no `INTERNET` permission**, and a unit test fails the build if one is ever added. *(Changed by T21; see 0.1.)*
 - Dark theme tokens in `ui/theme`, each color pair with a contrast unit test (≥ 7:1).
 - One Activity, Compose Navigation, and a placeholder Home screen.
 - **Done when:** `./gradlew assembleDebug testDebugUnitTest ktlintCheck` passes, the app runs on the emulator, and a screenshot is saved.
@@ -208,10 +209,57 @@ It speaks for itself; it does not need TalkBack. OCR and speech run entirely on 
 - The models add 31 MB; the APK budget went from 125 to 155 MB. Not yet measured on real packages.
 
 ### T18 [ ] More voices and languages (optional)
-- A voice-pack screen; extra Piper voices installed by sideloading a file, since the app has no network.
+- A voice-pack screen; extra Piper voices installed by sideloading a file, since the network is only for barcodes (0.1).
 - A Kokoro int8 voice as a "high quality" choice, if T13 shows it is fast enough on the 8a.
 
 ### T19 [x] Quick start and nutrients first
 - "Read text" app shortcut (long-press the icon, drag to the home screen) and Quick Settings tile (`ReadTextTile`): both open the camera, as does the resizable home screen widget (`ReadTextWidget`). A locked phone asks to be unlocked first.
 - Settings, "Nutrition labels": up to three facts read first, after the serving size. A chosen fact that isn't on the label, or couldn't be read, is said to be "not found".
-- Next ideas agreed with the user: live reading, find a word, medicine labels, saved readings, copy and share.
+- Next ideas agreed with the user: live reading (T20), find a word, medicine labels, saved readings, copy and share.
+
+### T20 [x] Live reading
+- Settings, Camera, "Camera reads": when I tap / by itself / live. Live reads what the camera sees, with no picture taken; tapping still takes one.
+- `LiveReader` (plain Kotlin, unit-tested) decides what to say from ML Kit's reading of camera frames, three a second:
+  - a line counts once two frames agree; a line already read isn't repeated until it has been out of view for 8 s;
+  - pointing at something new drops the old text once it has been gone 1.5 s; with nothing new, it is finished;
+  - a line is never skipped inside a paragraph or a table row, because that can change the meaning;
+  - a nutrition label is named ("Tap to read it"), not read: small numbers are too often wrong in a frame.
+- `FrameText` levels tilted text and joins lines that ML Kit split.
+- Volume Down or the headset button: quiet until there is something new. With the voice off, the text is only shown. The screen stays on.
+- Aiming advice is only given when there is text that can't be read (too small, cut off).
+- Checked on the emulator's virtual camera (`e2e.sh`). **Not yet tried on a real phone or real signs.** Print under about 14 pixels tall is left out, and letters just above that size are sometimes misread.
+
+### T21 [x] Barcodes
+- The camera screen says what a product is when it sees its UPC or EAN barcode; there is no mode or button. Tapping still reads the package.
+- `BarcodeFinder` (ML Kit, model in the APK) looks in the same camera frames as aiming. `ProductReading` says a product once two frames agree, and not again until the barcode has been out of view for 5 s. Aiming advice, taking a picture by itself, and live reading wait for it.
+- `OpenFoodFacts` looks up food, cosmetics, pet food and other products. The list is written by volunteers: many non-food products are missing, and names can be odd.
+- **Not yet tried on a real phone or real packages.**
+
+### T22 [x] Medicine labels
+- `MedicineLabel` puts the medicine, directions, refills, quantity and expiry of a prescription label first, and the directions of a "Drug Facts" panel before its warnings. The rest follows as printed. Settings, Food and medicine, "Medicine" turns this off.
+- It only moves lines: no word is corrected, guessed or left out. An unclear or missing medicine or directions is said to be so, with the advice to take another picture or ask a pharmacist.
+- Only for full pictures. Live reading reads these labels like any other text.
+- **Tried only on computer-made labels.** Real bottles are curved, and a picture shows only part of the label. A misread that the model is sure of can't be noticed.
+
+### T23 [x] Magnifier
+- A Home button. Zoom 1 to 8 (pinch to 10), four color modes, the light, and tap to hold the picture still and drag it around. It opens with the zoom and colors last used.
+- The camera zooms as far as it can; the screen does the rest.
+- **Not yet tried on a real phone.**
+
+### T24 [x] Find a word
+- A "Find" button on the camera screen, in place of the model button (which is under More while reading). Type a word, number or phrase; `WordFinder` says where it is in the camera picture, and beeps and ticks come faster near the middle.
+- Numbers and words under 5 letters must match exactly; longer words may be misread a little. Two frames must agree.
+- The app says each letter as it is typed, but the Android keyboard itself doesn't speak. Asking by voice needs a speech model on the phone; not done.
+
+### T25 [x] Expiry dates
+- `ExpiryDate` finds best by, use by, sell by and similar dates, in camera frames (three must agree) and in pictures (said first), and says how far off they are. Settings, Camera, "Notice".
+- Only dates with such words beside or above them: a bare date may be when it was made. 03/04/27 is taken as March 4 and said to be "probably" so; "MAR 27" is read as printed, with a warning.
+- **Dot-printed dates on real packages not yet tried;** they are the hard case.
+
+### T26 [x] Several pages
+- "Next page" after reading adds another picture to the text and carries on from there; swiping back reaches the pages before. "Back to text" changes one's mind. "New picture" starts over.
+- To make room, the reading screen's Back button is now under More, as "Main screen". Android's own Back still leaves at once.
+
+### T27 [x] Copy
+- "More", beside the Voice button with text on screen, has Copy: tap a line to copy it, or "Copy all". Lines are as printed. It works for camera pictures, photos and PDFs, not for live reading.
+- More also has the model swap, which used to have its own button there, and "Main screen".

@@ -58,16 +58,41 @@ fun rememberReadingGestures(controller: ReaderController): ScreenGestures = reme
     )
 }
 
-/** The voice on/off button and, if [ocr] has more than one model, a button to swap them. */
+/**
+ * The voice on/off button, and beside it Find while aiming ([onFind] given), More with text on
+ * screen ([onMore] given), or else, if [ocr] has more than one model, a button to swap them.
+ */
 @Composable
-fun SwitchRow(controller: ReaderController, ocr: OcrEngine?, onSettings: (VoiceSettings) -> Unit) {
+fun SwitchRow(
+    controller: ReaderController,
+    ocr: OcrEngine?,
+    onSettings: (VoiceSettings) -> Unit,
+    onFind: (() -> Unit)? = null,
+    onMore: (() -> Unit)? = null
+) {
     Row(
         Modifier.fillMaxWidth().height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(Dimens.gap)
     ) {
         val each = Modifier.weight(1f).fillMaxHeight()
         VoiceSwitch(controller, onSettings, each)
-        if (ocr is SwappableOcr) ModelSwitch(controller, ocr, each)
+        if (onFind != null) {
+            VoiceButton(
+                label = "Find",
+                hint = "Looks for a word or number you type, like a gate or a room, and says where it is.",
+                onActivate = onFind,
+                modifier = each
+            )
+        } else if (onMore != null) {
+            VoiceButton(
+                label = "More",
+                hint = "Copy the text, or read the picture again another way.",
+                onActivate = onMore,
+                modifier = each
+            )
+        } else if (ocr is SwappableOcr) {
+            ModelSwitch(controller, ocr, each)
+        }
     }
 }
 

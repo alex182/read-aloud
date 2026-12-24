@@ -344,8 +344,83 @@ def ingredients():
     save("ingredients", photo_like(on_package(img, (150, 110, 60), 60), angle=4.5, blur=0.8, seed=10), text)
 
 
+def prescription():
+    """A pharmacy bottle label: small print, with what matters most in the middle."""
+    img = Image.new("RGB", (1300, 900), (255, 255, 255))
+    d = ImageDraw.Draw(img)
+    rows = [
+        (HELV_B, 40, 34, "RIVERSIDE PHARMACY"),
+        (HELV, 30, 46, "120 Main Street  Phone 555-0142"),
+        (HELV_B, 36, 34, "Rx# 6054321"),
+        (HELV_B, 40, 46, "TAYLOR, JORDAN"),
+        (HELV_B, 46, 14, "TAKE 1 TABLET BY MOUTH TWICE"),
+        (HELV_B, 46, 46, "DAILY WITH MEALS"),
+        (HELV_B, 46, 14, "METFORMIN HCL 500 MG TABLETS"),
+        (HELV, 30, 46, "Generic for Glucophage"),
+        (HELV, 34, 14, "QTY: 60"),
+        (HELV, 34, 14, "REFILLS: 2 before 08/12/2027"),
+        (HELV, 34, 14, "Discard after 12/01/2027"),
+        (HELV, 34, 0, "Prescriber: Dr. Alvarez"),
+    ]
+    y = 60
+    for path, size, gap, t in rows:
+        d.text((70, y), t, font=font(path, size), fill=(10, 10, 10))
+        y += size + gap
+    text = [
+        "Prescription label.", "METFORMIN HCL 500 MG TABLETS", "TAKE 1 TABLET BY MOUTH TWICE DAILY WITH MEALS",
+        "REFILLS: 2 before 08/12/2027", "QTY: 60", "Discard after 12/01/2027", "RIVERSIDE PHARMACY",
+        "120 Main Street Phone 555-0142", "Rx# 6054321", "TAYLOR, JORDAN", "Generic for Glucophage",
+        "Prescriber: Dr. Alvarez",
+    ]
+    save("prescription", photo_like(on_package(img, (200, 110, 30), 90), angle=1.5, blur=0.9, seed=11),
+         "\n\n".join(text))
+
+
+def drug_facts():
+    """An over-the-counter panel. Printed order: warnings before directions."""
+    parts = [
+        ("Active ingredient (in each tablet)", ["Ibuprofen 200 mg"]),
+        ("Uses", ["temporarily relieves minor aches and pains", "temporarily reduces fever"]),
+        ("Warnings", ["Allergy alert: Ibuprofen may cause a severe allergic reaction.",
+                      "Do not use if you have ever had an allergic reaction to aspirin.",
+                      "Keep out of reach of children."]),
+        ("Directions", ["adults and children 12 years and over: take 1 tablet every",
+                        "4 to 6 hours while symptoms persist",
+                        "do not take more than 6 tablets in 24 hours"]),
+        ("Other information", ["store between 20 and 25 degrees C"]),
+        ("Inactive ingredients", ["corn starch, stearic acid, titanium dioxide"]),
+    ]
+    img = Image.new("RGB", (1250, 1180), (255, 255, 255))
+    d = ImageDraw.Draw(img)
+    d.text((40, 30), "Drug Facts", font=font(HELV_B, 64), fill=(0, 0, 0))
+    y = 120
+    for head, body in parts:
+        d.rectangle((40, y, 1210, y + 5), fill=(0, 0, 0))
+        y += 18
+        d.text((40, y), head, font=font(HELV_B, 40), fill=(0, 0, 0))
+        y += 54
+        for b in body:
+            d.text((40, y), b, font=font(HELV, 36), fill=(0, 0, 0))
+            y += 48
+        y += 14
+    order = [0, 1, 3, 2, 4, 5]
+    text = ["Drug Facts"] + [parts[i][0] + "\n" + "\n".join(parts[i][1]) for i in order]
+    save("drug_facts", photo_like(on_package(img, (40, 60, 140), 80), angle=-1.0, blur=0.8, seed=12),
+         "\n\n".join(text))
+
+
+def best_by():
+    img = Image.new("RGB", (1200, 700), (235, 232, 225))
+    d = ImageDraw.Draw(img)
+    d.text((90, 120), "TOMATO SOUP", font=font(SANS_B, 110), fill=(150, 20, 20))
+    d.text((90, 360), "BEST BY", font=font(SANS, 70), fill=(20, 20, 20))
+    d.text((90, 470), "03 MAR 2030  L2417 14:22", font=font(SANS, 70), fill=(20, 20, 20))
+    save("best_by", photo_like(img, angle=1.0, blur=1.0, seed=13),
+         "TOMATO SOUP\n\nBEST BY\n\n03 MAR 2030 L2417 14:22")
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    for fn in (letter, medicine, sign, menu, columns, nutrition, nutrition_dual, ingredients):
+    for fn in (letter, medicine, sign, menu, columns, nutrition, nutrition_dual, ingredients, prescription, drug_facts, best_by):
         fn()
     print("wrote", sorted(os.listdir(OUT)))

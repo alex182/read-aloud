@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The internet is only for looking up barcodes (TICKETS.md 0.1). No certificate is trusted for
+     any other site, so secure connections to them fail, and insecure ones are never allowed. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors />
+    </base-config>
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">openfoodfacts.org</domain>
+        <domain includeSubdomains="true">openproductsfacts.org</domain>
+        <domain includeSubdomains="true">openbeautyfacts.org</domain>
+        <domain includeSubdomains="true">openpetfoodfacts.org</domain>
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>

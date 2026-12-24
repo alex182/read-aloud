@@ -2,6 +2,7 @@ package dev.readaloud.ocr
 
 import android.graphics.Bitmap
 import dev.readaloud.ui.voice.OcrModel
+import java.time.LocalDate
 import kotlinx.coroutines.flow.StateFlow
 
 /** An axis-aligned box in image pixels. Plain data so reading order is unit-testable. */
@@ -55,18 +56,29 @@ interface SwappableOcr : OcrEngine {
     fun useDefault()
 }
 
-/** Puts recognized blocks in the order to read them: as a nutrition label, or as ordinary text. */
-internal fun readingResult(
-    blocks: List<OcrBlock>,
-    bitmap: Bitmap,
-    millis: Long,
-    nutrientsFirst: List<String>
-): OcrResult {
+/** What the user wants to hear first on labels. */
+data class LabelChoices(
+    /** Names of nutrients. */
+    val nutrients: List<String> = emptyList(),
+    /** Medicine labels: the important parts first, or as printed. */
+    val medicineFirst: Boolean = true,
+    /** Today, to say an expiry date on a package first and how far off it is; null for not. */
+    val today: LocalDate? = null
+)
+
+/** Puts recognized blocks in the order to read them: as a nutrition or medicine label, or as ordinary text. */
+internal fun readingResult(blocks: List<OcrBlock>, bitmap: Bitmap, millis: Long, choices: LabelChoices): OcrResult {
     val clean = ReadingOrder.clean(blocks)
-    val paragraphs = NutritionLabel.read(clean, nutrientsFirst) ?: ReadingOrder.order(clean)
+    val lines = clean.flatMap { it.lines }
+    val label =
+        NutritionLabel.read(clean, choices.nutrients)
+            ?: if (choices.medicineFirst) MedicineLabel.read(ReadingOrder.order(clean), lines) else null
+    val paragraphs = label ?: ReadingOrder.order(clean)
+    // Not on medicine and nutrition labels, which have their own order.
+    val expiry = choices.today?.takeIf { label == null }?.let { ExpiryDate.find(lines, it)?.spoken(it) }
     return OcrResult(
         blocks = paragraphs.map { lines -> OcrBlock(lines, lines.first().box) },
-        text = ReadingOrder.toText(paragraphs),
+        text = listOfNotNull(expiry, ReadingOrder.toText(paragraphs)).joinToString("\n\n"),
         millis = millis,
         imageWidth = bitmap.width,
         imageHeight = bitmap.height

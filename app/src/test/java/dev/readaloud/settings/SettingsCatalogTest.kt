@@ -10,9 +10,9 @@ class SettingsCatalogTest {
     private val items = SettingsCatalog.sections.flatMap { it.items }
 
     @Test
-    fun atMostThreeSettingsPerSection() {
+    fun atMostFourSettingsPerSection() {
         assertTrue(SettingsCatalog.sections.size <= 4)
-        assertTrue(SettingsCatalog.sections.all { it.items.size <= 3 })
+        assertTrue(SettingsCatalog.sections.all { it.items.size <= 4 })
     }
 
     @Test
@@ -70,8 +70,22 @@ class SettingsCatalogTest {
     }
 
     @Test
+    fun cameraReadsOneWayAtATime() {
+        val reads = items.first { it.name == "Camera reads" }
+        var s = VoiceSettings()
+        val seen = (1..3).map {
+            s = reads.next(s)
+            Triple(reads.value(s), s.autoCapture, s.liveReading)
+        }
+        assertEquals(
+            listOf(Triple("By itself", true, false), Triple("Live", false, true), Triple("When I tap", false, false)),
+            seen
+        )
+    }
+
+    @Test
     fun nutrientPlacesNeverRepeatAChoice() {
-        val (first, second) = SettingsCatalog.sections.first { it.name == "Nutrition labels" }.items
+        val (first, second) = SettingsCatalog.sections.first { it.name == "Food and medicine" }.items
         var s = first.next(VoiceSettings())
         assertEquals("First: Calories", first.label(s))
         s = second.next(s)

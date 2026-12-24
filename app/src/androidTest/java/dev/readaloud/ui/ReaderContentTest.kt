@@ -1,5 +1,6 @@
 package dev.readaloud.ui
 
+import android.content.ClipboardManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
@@ -23,11 +24,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.readaloud.FakeSpeaker
 import dev.readaloud.camera.ImageSource
+import dev.readaloud.ocr.Box
 import dev.readaloud.ocr.MlKitOcrEngine
 import dev.readaloud.ocr.OcrBlock
 import dev.readaloud.ocr.OcrEngine
+import dev.readaloud.ocr.OcrLine
 import dev.readaloud.ocr.OcrResult
 import dev.readaloud.ocr.SwappableOcr
+import dev.readaloud.ui.reader.LiveReading
 import dev.readaloud.ui.reader.ReaderContent
 import dev.readaloud.ui.reader.ReaderController
 import dev.readaloud.ui.reader.rememberReaderController
@@ -49,6 +53,7 @@ class ReaderContentTest {
 
     private val speaker = FakeSpeaker()
     private var settings by mutableStateOf(VoiceSettings())
+    private var liveText by mutableStateOf<String?>(null)
     private lateinit var controller: ReaderController
 
     private fun asset(name: String): Bitmap =
@@ -74,6 +79,7 @@ class ReaderContentTest {
                                 settings = it
                                 speaker.enabled = it.speech
                             },
+                            liveText = liveText,
                             preview = {}
                         )
                     }
@@ -204,7 +210,8 @@ class ReaderContentTest {
         }
         tap("Read")
         rule.waitUntil(5_000) { speaker.last == "Text from Paddle" }
-        tap("Paddle")
+        tap("More")
+        tap("Use ML Kit")
         rule.waitUntil(5_000) { speaker.last == "Text from ML Kit" }
         assertEquals(1, pictures)
         assertTrue("Reading again with ML Kit." in speaker.spoken)
@@ -216,6 +223,65 @@ class ReaderContentTest {
         tap("Read")
         rule.waitUntil(5_000) { speaker.last == "Text from Paddle" }
         assertEquals(2, pictures)
+    }
+
+    private fun clipboard(): String {
+        var text = ""
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            val clip = context.getSystemService(ClipboardManager::class.java).primaryClip
+            text = clip?.getItemAt(0)?.text?.toString().orEmpty()
+        }
+        return text
+    }
+
+    @Test
+    fun copiesALineOrEverything() {
+        show { asset("medicine") }
+        readAndWait()
+        val all = controller.lines
+        tap("More")
+        assertEquals(false, controller.ui.value.speaking)
+        tap("Copy")
+        val line = all.first { it.startsWith("Do not take") }
+        tap(line)
+        assertEquals("Copied line ${all.indexOf(line) + 1}.", speaker.last)
+        assertEquals("Do not take with alcohol.", clipboard())
+        tap("Copy all")
+        assertEquals(all.joinToString("\n"), clipboard())
+        assertTrue("AMOXICILLIN 500 MG" in clipboard())
+        tap("Back")
+        tap("Back to text")
+        rule.onNodeWithContentDescription("Resume").assertExists()
+    }
+
+    @Test
+    fun pagesAreAddedToOneText() {
+        var page = "medicine"
+        show { asset(page) }
+        readAndWait()
+        val first = speaker.last!!
+        val sentences = controller.ui.value.sentences.size
+        page = "sign"
+        tap("Next page")
+        assertEquals("Page 2. Point the camera at the next page, and tap.", speaker.last)
+        // Changing one's mind loses nothing.
+        tap("Back to text")
+        assertEquals(sentences, controller.ui.value.sentences.size)
+        rule.onNodeWithContentDescription("Resume").assertExists()
+        tap("Next page")
+        tap("Read")
+        rule.waitUntil(15_000) { controller.reading }
+        rule.waitForIdle()
+        assertTrue(speaker.last!!.startsWith(first))
+        assertEquals("Page 2.", controller.ui.value.sentences[sentences])
+        assertEquals(sentences, speaker.calls.last().startSentence)
+        assertTrue(speaker.last!!.contains("PLATFORM 2"))
+        // Starting over forgets the pages.
+        tap("New picture")
+        tap("Read")
+        rule.waitUntil(15_000) { controller.reading }
+        assertTrue(!speaker.last!!.contains("AMOXICILLIN"))
     }
 
     @Test
@@ -231,5 +297,52 @@ class ReaderContentTest {
         show { Bitmap.createBitmap(800, 600, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.rgb(10, 10, 10)) } }
         readAndWait()
         assertTrue(speaker.last!!.contains("very dark"))
+    }
+
+    private fun sign(text: String) = Box(200, 800, 900, 860).let {
+        listOf(OcrBlock(listOf(OcrLine(text, it, 0.9f)), it))
+    }
+
+    @Test
+    fun liveReadingSpeaksShowsAndHushes() {
+        var now = 10_000L
+        val live = LiveReading(speaker) { now }
+
+        fun see(text: String, frames: Int) = repeat(frames) {
+            now += 600
+            live.onFrame(1080, 1920, sign(text))
+            live.onSpeech(speaker.state.value)
+        }
+        see("Waiting room", 2)
+        assertEquals("Waiting room", speaker.last)
+        assertEquals("Waiting room", live.text.value)
+        assertTrue(live.reading)
+        // A button name cuts it off: it is read again afterwards.
+        speaker.speak("Light on")
+        live.onSpeech(speaker.state.value)
+        speaker.finish()
+        see("Waiting room", 2)
+        assertEquals(listOf("Waiting room", "Light on", "Waiting room"), speaker.spoken)
+        live.pause()
+        assertEquals(false, live.reading)
+        see("Waiting room", 4)
+        assertEquals(3, speaker.calls.size)
+        // Voice off: nothing spoken, but new text is still shown.
+        speaker.enabled = false
+        see("Way out", 4)
+        assertEquals(3, speaker.calls.size)
+        assertEquals("Way out", live.text.value)
+    }
+
+    @Test
+    fun liveTextReplacesTheTapLabel() {
+        liveText = ""
+        show { asset("medicine") }
+        rule.onNodeWithText("Looking for text").assertExists()
+        liveText = "Waiting room"
+        rule.onNodeWithText("Waiting room").assertExists()
+        // Tapping still takes a full picture.
+        readAndWait()
+        rule.onNodeWithContentDescription("Pause").assertExists()
     }
 }

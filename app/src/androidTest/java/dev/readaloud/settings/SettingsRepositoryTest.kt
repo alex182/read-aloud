@@ -3,6 +3,7 @@ package dev.readaloud.settings
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.readaloud.ui.voice.ActivationMode
+import dev.readaloud.ui.voice.MagnifierColors
 import dev.readaloud.ui.voice.OcrModel
 import dev.readaloud.ui.voice.ReadingColors
 import dev.readaloud.ui.voice.VoiceSettings
@@ -34,6 +35,12 @@ class SettingsRepositoryTest {
                     aimingHelp = false,
                     aimingBeeps = true,
                     autoCapture = true,
+                    liveReading = true,
+                    barcodes = false,
+                    expiryDates = false,
+                    medicineFirst = false,
+                    magnifierZoom = 5f,
+                    magnifierColors = MagnifierColors.YELLOW_ON_BLACK,
                     nutrientsFirst = listOf("Sodium", "", "Added Sugars"),
                     ocrModel = OcrModel.ML_KIT
                 )

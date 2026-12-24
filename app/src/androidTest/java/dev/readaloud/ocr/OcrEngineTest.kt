@@ -70,13 +70,30 @@ abstract class OcrEngineTest(private val engine: OcrEngine) {
     @Test fun nutritionOnACan() = checkExactly("nutrition_can")
 
     @Test fun nutritionPerServingAndContainer() = checkExactly("nutrition_dual")
+
+    /** The same words in the same order; where lines and paragraphs break is up to the engine. */
+    private fun checkWords(name: String) = runBlocking<Unit> {
+        val bmp = assets.open("ocr/$name.png").use { BitmapFactory.decodeStream(it) }
+        val expected = assets.open("ocr/$name.txt").bufferedReader().readText()
+        assertEquals(words(expected).joinToString(" "), words(engine.recognize(bmp).text).joinToString(" "))
+    }
+
+    @Test fun prescriptionLabel() = checkWords("prescription")
+
+    @Test fun drugFactsPanel() = checkWords("drug_facts")
+}
+
+/** One of each for all tests: JUnit makes a new test object per test, and the models are large. */
+private object Engines {
+    val mlKit by lazy { MlKitOcrEngine() }
+    val paddle by lazy { PaddleOcrEngine(InstrumentationRegistry.getInstrumentation().targetContext) }
 }
 
 @RunWith(AndroidJUnit4::class)
-class MlKitOcrEngineTest : OcrEngineTest(MlKitOcrEngine())
+class MlKitOcrEngineTest : OcrEngineTest(Engines.mlKit)
 
 @RunWith(AndroidJUnit4::class)
-class PaddleOcrEngineTest : OcrEngineTest(PaddleOcrEngine(InstrumentationRegistry.getInstrumentation().targetContext)) {
+class PaddleOcrEngineTest : OcrEngineTest(Engines.paddle) {
     /** Long lines of small capitals, at an angle: every ingredient must be there. */
     @Test fun ingredients() = check("ingredients")
 }

@@ -31,6 +31,14 @@ enum class ReadingColors {
     YELLOW_ON_BLACK
 }
 
+/** Colors of the magnifier's picture. */
+enum class MagnifierColors(val title: String) {
+    NATURAL("Natural colors"),
+    BLACK_ON_WHITE("Black on white"),
+    WHITE_ON_BLACK("White on black"),
+    YELLOW_ON_BLACK("Yellow on black")
+}
+
 /** All user settings (TICKETS.md 0.4). Saved by SettingsRepository; defaults here. */
 data class VoiceSettings(
     /** The app's voice. Off: text is shown but nothing is spoken (except Help). */
@@ -50,12 +58,23 @@ data class VoiceSettings(
     val aimingBeeps: Boolean = false,
     /** Take the picture by itself once text is fully in view and steady. */
     val autoCapture: Boolean = false,
+    /** Read text aloud as the camera finds it, without taking a picture. Never on with [autoCapture]. */
+    val liveReading: Boolean = false,
+    /** Look up barcodes the camera sees on the internet, and say what the product is. */
+    val barcodes: Boolean = true,
+    /** Say best by, use by and sell by dates the camera sees. */
+    val expiryDates: Boolean = true,
     /** While speaking: Volume Down pauses, Volume Up repeats the sentence; holding one changes the volume. */
     val volumeKeys: Boolean = true,
     /** The headset (or Bluetooth) play/pause button pauses and resumes reading. */
     val headsetButton: Boolean = true,
     /** Up to three facts to hear first on a nutrition label; "" for a place not used. */
     val nutrientsFirst: List<String> = listOf("", "", ""),
+    /** On a medicine label, read the medicine, directions and refills before the rest. */
+    val medicineFirst: Boolean = true,
+    /** The magnifier opens as it was last used. */
+    val magnifierZoom: Float = 2f,
+    val magnifierColors: MagnifierColors = MagnifierColors.NATURAL,
     /** The model each reading screen starts with; it can be swapped there. */
     val ocrModel: OcrModel = OcrModel.PADDLE,
     /** How long a finger rests on a control before its help is spoken. */

@@ -74,12 +74,12 @@ android {
 }
 
 /**
- * Fails the build if the merged manifest asks for any network permission. The app must never
- * be able to send text, images or audio off the phone (TICKETS.md §0.1). Libraries that declare
- * INTERNET get it removed in AndroidManifest.xml with tools:node="remove"; this checks that
- * nothing slipped through.
+ * Fails the build if the merged manifest lets anything but the barcode lookup use the network
+ * (TICKETS.md §0.1): no network permission other than INTERNET, the site list in
+ * network_security_config.xml in place, and none of the uploader that ML Kit brings along to
+ * send usage data to Google.
  */
-abstract class CheckNoNetworkPermission : DefaultTask() {
+abstract class CheckNetworkUse : DefaultTask() {
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val mergedManifest: RegularFileProperty
@@ -91,7 +91,6 @@ abstract class CheckNoNetworkPermission : DefaultTask() {
     fun check() {
         val forbidden =
             listOf(
-                "android.permission.INTERNET",
                 "android.permission.ACCESS_NETWORK_STATE",
                 "android.permission.ACCESS_WIFI_STATE",
                 "android.permission.ACCESS_LOCAL_NETWORK"
@@ -105,6 +104,12 @@ abstract class CheckNoNetworkPermission : DefaultTask() {
                 .toList()
         if (found.isNotEmpty()) {
             throw GradleException("Network permission in merged manifest: $found (see TICKETS.md 0.1)")
+        }
+        if ("CctBackendFactory" in text) {
+            throw GradleException("ML Kit's usage data uploader is in the merged manifest (see TICKETS.md 0.1)")
+        }
+        if ("android:networkSecurityConfig=\"@xml/network_security_config\"" !in text) {
+            throw GradleException("network_security_config is missing from the merged manifest (see TICKETS.md 0.1)")
         }
         report.get().asFile.writeText("ok\n")
     }
@@ -138,9 +143,9 @@ androidComponents {
     onVariants { variant ->
         val name = variant.name.replaceFirstChar { it.uppercase() }
         val task =
-            tasks.register<CheckNoNetworkPermission>("check${name}NoNetworkPermission") {
+            tasks.register<CheckNetworkUse>("check${name}NetworkUse") {
                 mergedManifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
-                report.set(layout.buildDirectory.file("reports/no-network/${variant.name}.txt"))
+                report.set(layout.buildDirectory.file("reports/network-use/${variant.name}.txt"))
             }
         tasks.matching { it.name == "assemble$name" || it.name == "check" }.configureEach { dependsOn(task) }
         if (variant.buildType == "release") {
@@ -170,6 +175,8 @@ dependencies {
     implementation(libs.camera.view)
     // On-device OCR, model bundled in the APK.
     implementation(libs.mlkit.text.recognition)
+    // Finds barcodes, also with its model in the APK.
+    implementation(libs.mlkit.barcode.scanning)
     // On-device TTS; fetched and checksummed by scripts/fetch-models.sh.
     implementation(files("libs/sherpa-onnx.aar"))
     implementation(files("libs/onnxruntime-java.jar"))

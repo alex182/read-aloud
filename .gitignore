@@ -21,3 +21,4 @@ docs/perf-results/*/
 third_party/bench/
 keystore.properties
 keystore/
+__pycache__/

@@ -90,10 +90,12 @@ object ReadingOrder {
     /**
      * Columns whose lines mostly sit on shared rows, with loose row spacing: read across.
      * Two columns of paragraph text also line up row by row, but their lines are tightly spaced
-     * (gap under half a line height); menu and table rows are spaced further apart.
+     * (gap under half a line height); menu and table rows are spaced further apart. Columns that
+     * all have several words to a line are always paragraphs: table cells are short.
      */
     private fun looksLikeTable(cols: List<List<OcrBlock>>): Boolean {
         val lines = cols.map { c -> c.flatMap { it.lines }.sortedBy { it.box.top } }
+        if (lines.all { c -> c.size > 1 && c.map { words(it.text) }.sorted()[c.size / 2] >= PROSE_WORDS }) return false
         val first = lines.first()
         val others = lines.drop(1).flatten()
         val paired =
@@ -106,6 +108,10 @@ object ReadingOrder {
         val heights = first.map { it.box.height }.sorted()
         return gaps[gaps.size / 2] >= heights[heights.size / 2] / 2
     }
+
+    private fun words(text: String) = text.trim().split(' ').size
+
+    private const val PROSE_WORDS = 4
 
     /** Groups lines into rows by vertical overlap; each row is read left to right. */
     private fun rows(blocks: List<OcrBlock>): List<List<OcrLine>> {

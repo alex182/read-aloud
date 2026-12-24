@@ -5,25 +5,31 @@ import androidx.annotation.OptIn
 import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
+import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
-import dev.readaloud.ocr.Box
+import dev.readaloud.ocr.OcrBlock
+import dev.readaloud.ocr.toBlocks
 
 /**
- * Runs fast text detection on preview frames, at most every [intervalMillis], and reports the
- * upright frame size and line boxes on the main thread. Frames are dropped while one is being
+ * Reads preview frames with ML Kit, at most every [intervalMillis], and reports the upright
+ * frame size, the text and (with [barcodes] on) the product barcodes found, on the main thread. Frames are dropped while one is being
  * processed (STRATEGY_KEEP_ONLY_LATEST on the use case).
  */
 class TextFrameAnalyzer(
     private val intervalMillis: Long = 350,
-    private val onLines: (width: Int, height: Int, lines: List<Box>) -> Unit
+    private val onText: (width: Int, height: Int, blocks: List<OcrBlock>, codes: List<String>) -> Unit
 ) : ImageAnalysis.Analyzer {
     private val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+    private val barcodeFinder = lazy { BarcodeFinder() }
     private var last = 0L
 
     @Volatile
     var enabled = true
+
+    @Volatile
+    var barcodes = false
 
     @OptIn(ExperimentalGetImage::class)
     override fun analyze(proxy: ImageProxy) {
@@ -36,20 +42,21 @@ class TextFrameAnalyzer(
         last = now
         val rotation = proxy.imageInfo.rotationDegrees
         val (w, h) = if (rotation % 180 == 0) proxy.width to proxy.height else proxy.height to proxy.width
-        recognizer
-            .process(InputImage.fromMediaImage(media, rotation))
-            .addOnSuccessListener { text ->
-                val lines =
-                    text.textBlocks.flatMap { b ->
-                        b.lines.mapNotNull { l ->
-                            l.boundingBox?.takeIf { l.text.any(Char::isLetterOrDigit) }?.let {
-                                Box(it.left, it.top, it.right, it.bottom)
-                            }
-                        }
-                    }
-                if (enabled) onLines(w, h, lines)
-            }.addOnCompleteListener { proxy.close() }
+        val image = InputImage.fromMediaImage(media, rotation)
+        val text = recognizer.process(image)
+        val codes = if (barcodes) barcodeFinder.value.process(image) else Tasks.forResult(emptyList())
+        // The frame can only be let go once both are done with it.
+        Tasks.whenAllComplete(text, codes).addOnCompleteListener {
+            proxy.close()
+            if (enabled && text.isSuccessful) {
+                val found = if (codes.isSuccessful) BarcodeFinder.codes(codes.result) else emptyList()
+                onText(w, h, text.result.toBlocks(rotation), found)
+            }
+        }
     }
 
-    fun close() = recognizer.close()
+    fun close() {
+        recognizer.close()
+        if (barcodeFinder.isInitialized()) barcodeFinder.value.close()
+    }
 }

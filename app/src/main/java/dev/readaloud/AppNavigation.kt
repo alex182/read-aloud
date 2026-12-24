@@ -12,8 +12,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import dev.readaloud.ui.find.FindScreen
 import dev.readaloud.ui.home.HELP_TEXT
 import dev.readaloud.ui.home.HomeScreen
+import dev.readaloud.ui.magnifier.MagnifierScreen
 import dev.readaloud.ui.photo.PhotoScreen
 import dev.readaloud.ui.reader.DocumentScreen
 import dev.readaloud.ui.reader.ReaderScreen
@@ -24,6 +26,8 @@ import kotlinx.coroutines.flow.StateFlow
 object Routes {
     const val HOME = "home"
     const val READER = "reader"
+    const val MAGNIFIER = "magnifier"
+    const val FIND = "find"
     const val PHOTO = "photo"
     const val SETTINGS = "settings"
     const val SETTINGS_SECTION = "settings/{section}"
@@ -62,6 +66,7 @@ fun AppNavigation(app: ReadAloudApp, incoming: StateFlow<Incoming?>, onIncomingH
         composable(Routes.HOME) {
             HomeScreen(
                 onReadText = { nav.navigate(Routes.READER) { launchSingleTop = true } },
+                onMagnifier = { nav.navigate(Routes.MAGNIFIER) { launchSingleTop = true } },
                 onReadPhoto = { nav.navigate(Routes.PHOTO) { launchSingleTop = true } },
                 onSettings = { nav.navigate(Routes.SETTINGS) { launchSingleTop = true } },
                 onHelp = { app.helpVoice.speak(HELP_TEXT) }
@@ -70,10 +75,16 @@ fun AppNavigation(app: ReadAloudApp, incoming: StateFlow<Incoming?>, onIncomingH
         composable(Routes.READER) {
             ReaderScreen(
                 ocr = app.ocr,
+                lookup = app.products,
+                onFind = { nav.navigate(Routes.FIND) { launchSingleTop = true } },
                 onBack = { nav.popBackStack() },
                 onSettings = app::updateSettings,
                 imageOverride = app.imageOverride
             )
+        }
+        composable(Routes.FIND) { FindScreen(onBack = { nav.popBackStack() }) }
+        composable(Routes.MAGNIFIER) {
+            MagnifierScreen(onBack = { nav.popBackStack() }, onSettings = app::updateSettings)
         }
         composable(Routes.SETTINGS) {
             SettingsScreen(onSection = { nav.navigate("settings/$it") }, onBack = { nav.popBackStack() })

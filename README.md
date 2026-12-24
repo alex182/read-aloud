@@ -1,6 +1,6 @@
 # Read Aloud
 
-A dark-mode Android app that reads printed text aloud for people who are blind or have low vision. It speaks for itself (no TalkBack needed), and OCR and speech run on the phone with local models: no network permission at all.
+A dark-mode Android app that reads printed text aloud for people who are blind or have low vision. It speaks for itself (no TalkBack needed), and OCR and speech run on the phone with local models. The internet is used for one thing, which can be turned off: looking up product barcodes in [Open Food Facts](https://world.openfoodfacts.org).
 
 Target phone: Pixel 8a. See [TICKETS.md](TICKETS.md) for the plan.
 

@@ -4,7 +4,9 @@
 #   2. unit tests, ktlint, instrumented tests (UI with accessibility checks, OCR, TTS, documents)
 #   3. installs the app and reads each OCR test image through the real app (debug image
 #      override instead of the camera); checks the log for the expected words
-#   4. screenshots of every screen at font scale 1.0 and 2.0 into docs/screenshots/e2e/
+#   4. live reading: walks the emulator's virtual camera up to a picture on the wall, then swaps it
+#   5. a barcode on the same wall, looked up in the real product list (needs internet)
+#   6. screenshots of every screen at font scale 1.0 and 2.0 into docs/screenshots/e2e/
 # Usage: scripts/e2e.sh [--skip-tests]
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"; in_dev "$@"
@@ -59,6 +61,10 @@ for scale in 1.0 2.0; do
   scripts/emu-tap.sh "Settings" >/dev/null; sleep 2; shot "settings-$tag"
   scripts/emu-tap.sh "Voice and text" >/dev/null; sleep 2; shot "settings-voice-$tag"
   "${A[@]}" shell input keyevent KEYCODE_BACK; sleep 1
+  scripts/emu-tap.sh "Camera" >/dev/null; sleep 2; shot "settings-camera-$tag"
+  "${A[@]}" shell input keyevent KEYCODE_BACK; sleep 1
+  "${A[@]}" shell input keyevent KEYCODE_BACK; sleep 1
+  scripts/emu-tap.sh "Magnifier" >/dev/null; sleep 3; shot "magnifier-$tag"
   "${A[@]}" shell input keyevent KEYCODE_BACK; sleep 1
   scripts/emu-tap.sh "Read text" >/dev/null; sleep 3; shot "reader-$tag"
   expect_read medicine "AMOXICILLIN 500 MG" "Do not take with alcohol."; sleep 3; shot "reading-$tag"
@@ -68,6 +74,93 @@ done
 expect_read letter "Dear Ms. Taylor" "Riverside Clinic team"
 expect_read menu "Pancakes 8.50" "Coffee 2.50"
 expect_read columns "City Garden Opens" "plant the first trees. Volunteers will water"
+expect_read prescription "Prescription label. METFORMIN HCL 500 MG TABLETS TAKE 1 TABLET BY MOUTH TWICE DAILY WITH MEALS"
 expect_read sign "PLATFORM 2" "Trains to Downtown"
+
+# Copying: the screens (the clipboard itself is checked by ReaderContentTest).
+expect_read letter "Dear Ms. Taylor"; sleep 2
+scripts/emu-tap.sh "More" >/dev/null; sleep 1; shot "more"
+scripts/emu-tap.sh "Copy" >/dev/null; sleep 1
+scripts/emu-tap.sh "Dear Ms. Taylor," >/dev/null; sleep 1; shot "copy"
+
+# Live reading. The virtual camera shows a room with a picture on one wall.
+PICTURES=/workspace/app/src/androidTest/assets/ocr
+wall() { "${A[@]}" emu virtualscene-image wall "$PICTURES/$1.png" >/dev/null; }
+expect_live() {  # picture  text (the whole of what is said, on one line)
+  "${A[@]}" logcat -c; wall "$1"
+  local said=""
+  for _ in $(seq 1 60); do
+    said=$("${A[@]}" logcat -d -v raw -s ReadAloud.Live:I | sed -n 's/^live: //p' | tr -d '\r' || true)
+    [ -n "$said" ] && break
+    sleep 0.5
+  done
+  sleep 6   # it must not be read twice
+  said=$("${A[@]}" logcat -d -v raw -s ReadAloud.Live:I | sed -n 's/^live: //p' | tr -d '\r' || true)
+  if [ "$said" = "$2" ]; then log "ok   live $1"; else log "FAIL live $1: said '${said:-<nothing>}'"; fail=1; fi
+}
+"${A[@]}" shell am force-stop dev.readaloud
+"${A[@]}" shell am start -W -n dev.readaloud/.MainActivity >/dev/null; sleep 3
+scripts/emu-tap.sh "Settings" >/dev/null; sleep 1
+scripts/emu-tap.sh "Camera" >/dev/null; sleep 1
+scripts/emu-tap.sh "Camera reads: When I tap" >/dev/null; sleep 1
+scripts/emu-tap.sh "Camera reads: By itself" >/dev/null; sleep 1
+"${A[@]}" shell input keyevent KEYCODE_BACK; sleep 1
+"${A[@]}" shell input keyevent KEYCODE_BACK; sleep 1
+wall menu
+scripts/emu-tap.sh "Read text" >/dev/null; sleep 2
+"${A[@]}" emu automation play "$ANDROID_HOME/emulator/resources/macros/Walk_to_image_room" >/dev/null; sleep 20
+expect_live medicine "AMOXICILLIN 500 MG Take one capsule by mouth three times a day until finished. Do not take with alcohol. Qty: 30 Refills: 0"
+expect_live sign "PLATFORM 2 Trains to Downtown"; shot "live"
+expect_live nutrition "Nutrition label. Tap to read it."
+
+"${A[@]}" logcat -c
+"${A[@]}" emu virtualscene-image wall /workspace/app/src/androidTest/assets/barcode/upc_a.png >/dev/null
+said=""
+for _ in $(seq 1 60); do
+  said=$("${A[@]}" logcat -d -v raw -s ReadAloud.Barcode:I | sed -n 's/^product: //p' | tr -d '\r' || true)
+  [ -n "$said" ] && break
+  sleep 0.5
+done
+shot "barcode"
+# The list is edited by the public: only check for the brand.
+if grep -qi "coca" <<<"$said"; then log "ok   barcode"; else log "FAIL barcode: said '${said:-<nothing>}'"; fail=1; fi
+
+# An expiry date and Find, on the same wall. The date in the picture is far in the past or future.
+said_in() {  # tag prefix pattern
+  local said=""
+  for _ in $(seq 1 60); do
+    said=$("${A[@]}" logcat -d -v raw -s "$1:I" | sed -n "s/^$2: //p" | tr -d '\r' || true)
+    grep -qE "$3" <<<"$said" && { log "ok   $2: $(grep -E "$3" <<<"$said" | head -1)"; return; }
+    sleep 0.5
+  done
+  log "FAIL $2: said '${said:-<nothing>}'"; fail=1
+}
+"${A[@]}" logcat -c; wall best_by
+said_in ReadAloud.Barcode date "^Best by March 3, 2030\\."; shot "date"
+wall sign
+"${A[@]}" shell am force-stop dev.readaloud
+"${A[@]}" shell am start -W -n dev.readaloud/.MainActivity >/dev/null; sleep 3
+scripts/emu-tap.sh "Read text" >/dev/null; sleep 2
+scripts/emu-tap.sh "Find" >/dev/null; sleep 2
+"${A[@]}" shell input text "platform%s2"; sleep 1; shot "find-entry"
+"${A[@]}" logcat -c
+"${A[@]}" shell input keyevent KEYCODE_ENTER
+said_in ReadAloud.Find find "^Found\\. PLATFORM 2"; sleep 1; shot "find"
+
+# The magnifier: real preview, colors and a held picture.
+showing() {  # name: a screenshot without the camera picture is under 100 kB
+  if [ "$(stat -c %s "$OUT/$1.png")" -gt 150000 ]; then log "ok   $1"; else log "FAIL $1: the picture is black"; fail=1; fi
+}
+"${A[@]}" shell am force-stop dev.readaloud
+wall medicine
+"${A[@]}" shell am start -W -n dev.readaloud/.MainActivity >/dev/null; sleep 3
+scripts/emu-tap.sh "Magnifier" >/dev/null; sleep 12   # the emulator's camera is slow to start
+shot "magnifier-live"; showing "magnifier-live"
+for c in "Natural colors" "Black on white" "White on black"; do scripts/emu-tap.sh "$c" >/dev/null; sleep 1; done
+shot "magnifier-yellow"; showing "magnifier-yellow"
+scripts/emu-tap.sh "Hold still" >/dev/null; sleep 4
+scripts/emu-tap.sh "Zoom 2" >/dev/null; sleep 1; shot "magnifier-held"; showing "magnifier-held"
+if "${A[@]}" shell "uiautomator dump /sdcard/ui.xml >/dev/null; cat /sdcard/ui.xml" | grep -q "Move again"; then
+  log "ok   magnifier"; else log "FAIL magnifier: the picture was not held"; fail=1; fi
 
 [ $fail -eq 0 ] && log "PASSED; screenshots in $OUT" || die "FAILED"
