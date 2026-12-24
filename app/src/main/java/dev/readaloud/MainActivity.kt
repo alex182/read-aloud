@@ -43,6 +43,9 @@ sealed interface Incoming {
 
     /** Open the camera: from the home screen shortcut or the Quick Settings tile. */
     data object Camera : Incoming
+
+    /** Read the picture of another app's screen, from [ReadScreenService]. */
+    data object Screen : Incoming
 }
 
 class MainActivity : ComponentActivity() {
@@ -61,6 +64,8 @@ class MainActivity : ComponentActivity() {
         Intent.ACTION_VIEW -> intent.data?.let(Incoming::File)
 
         ACTION_READ_TEXT -> Incoming.Camera
+
+        ACTION_READ_SCREEN -> Incoming.Screen.takeIf { (application as ReadAloudApp).screenPicture != null }
 
         else -> null
     }
@@ -134,5 +139,6 @@ class MainActivity : ComponentActivity() {
     companion object {
         /** Also written out in res/xml/shortcuts.xml. */
         const val ACTION_READ_TEXT = "dev.readaloud.READ_TEXT"
+        const val ACTION_READ_SCREEN = "dev.readaloud.READ_SCREEN"
     }
 }

@@ -153,8 +153,12 @@ class ReaderController(
      * Reads text that [load] produces (a photo, a PDF). [load] may report progress, which is
      * shown and, for slow documents, spoken ("Page 2 of 5").
      */
-    fun readDocument(intro: String?, load: suspend (progress: (String) -> Unit) -> String) {
-        again = { readDocument(it, load) }
+    fun readDocument(
+        intro: String?,
+        nothing: String = "No text found in this file.",
+        load: suspend (progress: (String) -> Unit) -> String
+    ) {
+        again = { readDocument(it, nothing, load) }
         speaker.stop()
         _ui.value = ReaderUi(phase = ReaderPhase.WORKING)
         if (intro != null) voice.speak(intro)
@@ -173,7 +177,7 @@ class ReaderController(
                         return@launch
                     }
                 if (text.isBlank()) {
-                    fail("No text found in this file.")
+                    fail(nothing)
                     return@launch
                 }
                 show(text)

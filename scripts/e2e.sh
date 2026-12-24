@@ -57,6 +57,8 @@ for scale in 1.0 2.0; do
   "${A[@]}" shell am start -W -n dev.readaloud/.MainActivity >/dev/null; sleep 3
   shot "home-$tag"
   scripts/emu-tap.sh "Read a photo" >/dev/null; sleep 2; shot "photo-$tag"
+  scripts/emu-tap.sh "Other apps" >/dev/null; sleep 2; shot "other-apps-$tag"
+  "${A[@]}" shell input keyevent KEYCODE_BACK; sleep 1
   "${A[@]}" shell input keyevent KEYCODE_BACK; sleep 1
   scripts/emu-tap.sh "Settings" >/dev/null; sleep 2; shot "settings-$tag"
   scripts/emu-tap.sh "Voice and text" >/dev/null; sleep 2; shot "settings-voice-$tag"
@@ -146,6 +148,22 @@ scripts/emu-tap.sh "Find" >/dev/null; sleep 2
 "${A[@]}" logcat -c
 "${A[@]}" shell input keyevent KEYCODE_ENTER
 said_in ReadAloud.Find find "^Found\\. PLATFORM 2"; sleep 1; shot "find"
+
+# Read my screen: another app (Android's settings), with the accessibility button.
+SERVICE=dev.readaloud/dev.readaloud.ReadScreenService
+"${A[@]}" shell settings put secure enabled_accessibility_services "$SERVICE"
+"${A[@]}" shell settings put secure accessibility_button_targets "$SERVICE"
+"${A[@]}" shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 4
+"${A[@]}" logcat -c
+shot "other-app-button"
+"${A[@]}" shell input tap 1017 1675   # Android's floating accessibility button
+said_in ReadAloud.Reader reading "Battery|Network|Connected"; sleep 1; shot "other-app"
+"${A[@]}" shell input keyevent KEYCODE_BACK; sleep 2
+if "${A[@]}" shell dumpsys activity activities | grep -m1 "ResumedActivity" | grep -q "com.android.settings"; then
+  log "ok   back to the other app"; else log "FAIL other app: Back did not return to it"; fail=1; fi
+"${A[@]}" shell settings delete secure enabled_accessibility_services >/dev/null
+"${A[@]}" shell settings delete secure accessibility_button_targets >/dev/null
+"${A[@]}" shell am force-stop com.android.settings
 
 # The magnifier: real preview, colors and a held picture.
 showing() {  # name: a screenshot without the camera picture is under 100 kB

@@ -1,12 +1,16 @@
 package dev.readaloud
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -16,8 +20,10 @@ import dev.readaloud.ui.find.FindScreen
 import dev.readaloud.ui.home.HELP_TEXT
 import dev.readaloud.ui.home.HomeScreen
 import dev.readaloud.ui.magnifier.MagnifierScreen
+import dev.readaloud.ui.photo.OtherAppSetupScreen
 import dev.readaloud.ui.photo.PhotoScreen
 import dev.readaloud.ui.reader.DocumentScreen
+import dev.readaloud.ui.reader.OtherAppScreen
 import dev.readaloud.ui.reader.ReaderScreen
 import dev.readaloud.ui.settings.SettingsScreen
 import dev.readaloud.ui.settings.SettingsSectionScreen
@@ -29,6 +35,8 @@ object Routes {
     const val MAGNIFIER = "magnifier"
     const val FIND = "find"
     const val PHOTO = "photo"
+    const val OTHER_APP = "other-app"
+    const val OTHER_APP_SETUP = "other-app-setup"
     const val SETTINGS = "settings"
     const val SETTINGS_SECTION = "settings/{section}"
     const val DOCUMENT = "document?uri={uri}&intro={intro}"
@@ -50,6 +58,7 @@ fun AppNavigation(app: ReadAloudApp, incoming: StateFlow<Incoming?>, onIncomingH
             val route = when (request) {
                 is Incoming.File -> Routes.document(request.uri, null)
                 Incoming.Camera -> Routes.READER
+                Incoming.Screen -> Routes.OTHER_APP
                 null -> return@collect
             }
             nav.navigate(route) { popUpTo(Routes.HOME) }
@@ -106,8 +115,28 @@ fun AppNavigation(app: ReadAloudApp, incoming: StateFlow<Incoming?>, onIncomingH
         composable(Routes.PHOTO) {
             PhotoScreen(
                 onOpen = { uri, intro -> nav.navigate(Routes.document(uri, intro)) },
+                onOtherApps = { nav.navigate(Routes.OTHER_APP_SETUP) { launchSingleTop = true } },
                 onBack = { nav.popBackStack() }
             )
+        }
+        composable(Routes.OTHER_APP_SETUP) { OtherAppSetupScreen(onBack = { nav.popBackStack() }) }
+        composable(Routes.OTHER_APP) {
+            val picture = remember { app.screenPicture }
+            val activity = LocalActivity.current
+            val back = {
+                activity?.moveTaskToBack(true)
+                nav.popBackStack(Routes.HOME, false)
+                Unit
+            }
+            DisposableEffect(picture) {
+                // Gone if Android closed the app in the meantime.
+                if (picture == null) nav.popBackStack(Routes.HOME, false)
+                onDispose { if (app.screenPicture === picture) app.screenPicture = null }
+            }
+            if (picture != null) {
+                BackHandler(onBack = back)
+                OtherAppScreen(picture, app.ocr, app::updateSettings, onBack = back)
+            }
         }
         composable(
             Routes.DOCUMENT,

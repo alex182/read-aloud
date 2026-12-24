@@ -1,6 +1,7 @@
 package dev.readaloud
 
 import android.app.Application
+import android.graphics.Bitmap
 import android.media.AudioManager
 import dev.readaloud.camera.ImageSource
 import dev.readaloud.controls.HardwareKeys
@@ -54,6 +55,10 @@ class ReadAloudApp : Application() {
     /** Debug builds only: replaces the camera with an image file (see MainActivity). */
     @Volatile
     var imageOverride: ImageSource? = null
+
+    /** What [ReadScreenService] saw, until the screen that reads it closes. Never written to storage. */
+    @Volatile
+    var screenPicture: Bitmap? = null
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private lateinit var repository: SettingsRepository

@@ -1,5 +1,6 @@
 package dev.readaloud.ui.reader
 
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -56,10 +57,44 @@ fun DocumentScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    ReadingScreen(uri, intro, "No text found in this file.", ocr, onSettings, onBack, onChooseAnother) { progress ->
+        DocumentLoader(context, ocr).load(uri, progress)
+    }
+}
+
+/** Reads the picture [ReadScreenService][dev.readaloud.ReadScreenService] took of another app. */
+@Composable
+fun OtherAppScreen(
+    picture: Bitmap,
+    ocr: OcrEngine,
+    onSettings: (VoiceSettings) -> Unit,
+    /** Goes back to the other app. */
+    onBack: () -> Unit
+) = ReadingScreen(
+    picture,
+    "Reading the screen.",
+    "No text found on the screen. Some apps, like banks, don't let it be read.",
+    ocr,
+    onSettings,
+    onBack
+) { ocr.recognize(picture).text }
+
+/** Starts reading what [load] gives as soon as it opens, and again when [what] changes. */
+@Composable
+private fun ReadingScreen(
+    what: Any,
+    intro: String?,
+    nothing: String,
+    ocr: OcrEngine,
+    onSettings: (VoiceSettings) -> Unit,
+    onBack: () -> Unit,
+    onChooseAnother: (() -> Unit)? = null,
+    load: suspend (progress: (String) -> Unit) -> String
+) {
     val controller = rememberReaderController(ocr)
     val ui by controller.ui.collectAsState()
-    val load = { controller.readDocument(intro) { progress -> DocumentLoader(context, ocr).load(uri, progress) } }
-    LaunchedEffect(uri) { load() }
+    val start = { controller.readDocument(intro, nothing, load) }
+    LaunchedEffect(what) { start() }
 
     var more by remember { mutableStateOf(false) }
     if (more && ui.phase == ReaderPhase.RESULT) {
@@ -101,7 +136,7 @@ fun DocumentScreen(
                 // Failed (the reason is spoken, or shown if the voice is off): offer to try again.
                 ReaderPhase.AIMING ->
                     Box(
-                        area.voiceTarget(label = "Try again", hint = "Reads the same file again.", onActivate = load),
+                        area.voiceTarget(label = "Try again", hint = "Reads it again.", onActivate = start),
                         contentAlignment = Alignment.Center
                     ) {
                         val problem = ui.problem?.takeIf { !LocalVoiceSettings.current.speech }
@@ -123,15 +158,17 @@ fun DocumentScreen(
                 }.takeIf { ui.phase == ReaderPhase.RESULT }
             )
             ButtonRow {
-                VoiceButton(
-                    label = "Another",
-                    hint = "Choose another picture or file to read.",
-                    onActivate = onChooseAnother,
-                    modifier = Modifier.weight(1f).fillMaxHeight()
-                )
+                if (onChooseAnother != null) {
+                    VoiceButton(
+                        label = "Another",
+                        hint = "Choose another picture or file to read.",
+                        onActivate = onChooseAnother,
+                        modifier = Modifier.weight(1f).fillMaxHeight()
+                    )
+                }
                 VoiceButton(
                     label = "Back",
-                    hint = "Goes back.",
+                    hint = if (onChooseAnother == null) "Goes back to the app you were in." else "Goes back.",
                     onActivate = onBack,
                     modifier = Modifier.weight(1f).fillMaxHeight()
                 )

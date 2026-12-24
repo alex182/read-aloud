@@ -49,7 +49,7 @@ private val PHOTOS_COPY =
 
 /** Choose what to read: the newest screenshot, the newest photo, or any picture or PDF. */
 @Composable
-fun PhotoScreen(onOpen: (uri: Uri, intro: String?) -> Unit, onBack: () -> Unit) {
+fun PhotoScreen(onOpen: (uri: Uri, intro: String?) -> Unit, onOtherApps: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val speaker = LocalSpeaker.current
     var wantRecent by remember { mutableStateOf<RecentImages.Kind?>(null) }
@@ -77,7 +77,7 @@ fun PhotoScreen(onOpen: (uri: Uri, intro: String?) -> Unit, onBack: () -> Unit) 
 
     VoiceScreen(
         title = "Read a photo",
-        hint = "Four buttons, top to bottom: Newest screenshot, Newest photo, Choose a file, Back.",
+        hint = "Five buttons, top to bottom: Newest screenshot, Newest photo, Choose a file, Other apps, Back.",
         modifier = Modifier.fillMaxSize()
     ) {
         Column(
@@ -110,6 +110,12 @@ fun PhotoScreen(onOpen: (uri: Uri, intro: String?) -> Unit, onBack: () -> Unit) 
                 },
                 Modifier.fillMaxWidth().weight(1f),
                 hint = "Opens Android's file picker to choose a picture or PDF. The picker does not speak."
+            )
+            VoiceButton(
+                "Other apps",
+                onOtherApps,
+                Modifier.fillMaxWidth().weight(1f),
+                hint = "Sets up a button that reads the screen of any app you are in."
             )
             VoiceButton("Back", onBack, Modifier.fillMaxWidth().weight(1f), hint = "Goes back to the main screen.")
         }

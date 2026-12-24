@@ -22,7 +22,7 @@ It speaks for itself; it does not need TalkBack. OCR and speech run entirely on 
 - Every control speaks its name when touched, and gives a haptic tick.
 - **Default activation, "Tap to act":** one tap does the action and speaks what happened. Long-press speaks help for that control.
 - **Optional activation, "Touch to hear, double-tap to act":** this is a setting.
-- Few controls on any screen, each a large block: at most 4, or 5 on Home, the camera screens and in Settings. Gestures work anywhere on the screen, so the user never has to find a small target.
+- Few controls on any screen, each a large block: at most 4, or 5 on Home, "Read a photo", the camera screens and in Settings. Gestures work anywhere on the screen, so the user never has to find a small target.
 - **Hardware keys:** while the app is speaking, Volume Down stops speech and Volume Up repeats it. This is a setting.
 - If TalkBack *is* running, the app stops speaking for itself and leaves speech to TalkBack (T15). Content descriptions stay correct either way.
 
@@ -264,3 +264,10 @@ It speaks for itself; it does not need TalkBack. OCR and speech run entirely on 
 ### T27 [x] Copy
 - "More", beside the Voice button with text on screen, has Copy: tap a line to copy it, or "Copy all". Lines are as printed. Holding a finger on the text while reading copies the sentence under it (instead of giving help). It works for camera pictures, photos and PDFs, not for live reading.
 - More also has the model swap, which used to have its own button there, and "Main screen".
+
+### T28 [x] Read my screen (other apps)
+- `ReadScreenService`, an accessibility service. Its button or shortcut takes one picture of the screen, and the app opens with the text: read, paused and copied like a file. Back returns to the other app.
+- It asks for as little as Android allows: no events, no window contents, only pictures of the screen, and it takes one only when pressed. The picture stays in memory and is dropped when the text is closed.
+- Set up under Read a photo, "Other apps". Only the user can turn it on. Since the app isn't from a store, Android first wants "Allow restricted settings" in App info.
+- Apps that forbid screenshots show up black, and no text is found.
+- **Not yet tried on a real phone.**
