@@ -271,3 +271,9 @@ It speaks for itself; it does not need TalkBack. OCR and speech run entirely on 
 - Set up under Read a photo, "Other apps". Only the user can turn it on. Since the app isn't from a store, Android first wants "Allow restricted settings" in App info.
 - Apps that forbid screenshots show up black, and no text is found.
 - **Not yet tried on a real phone.**
+
+### T29 [x] Read selected text (other apps)
+- Select text in any app and choose "Read aloud" in Android's selection menu (it may be under the three dots). The app opens and reads it: paused, stepped through and copied like a file. Back returns to the other app.
+- Nothing to set up, and no permission. The text stays in memory and is dropped when the screen is closed. No OCR model is loaded.
+- Apps that draw their own selection menu may not offer it; "Read my screen" (T28) still works there.
+- **Not yet tried on a real phone.**

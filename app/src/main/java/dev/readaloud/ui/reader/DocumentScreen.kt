@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.readaloud.document.DocumentLoader
 import dev.readaloud.ocr.OcrEngine
+import dev.readaloud.ocr.OcrResult
 import dev.readaloud.ui.theme.Dimens
 import dev.readaloud.ui.theme.Palette
 import dev.readaloud.ui.theme.toColor
@@ -78,6 +79,23 @@ fun OtherAppScreen(
     onSettings,
     onBack
 ) { ocr.recognize(picture).text }
+
+/** Reads text that was selected in another app. */
+@Composable
+fun SelectionScreen(
+    text: String,
+    onSettings: (VoiceSettings) -> Unit,
+    /** Goes back to the other app. */
+    onBack: () -> Unit
+) = ReadingScreen(text, null, "No text was selected.", NoPictures, onSettings, onBack) {
+    // A line break is the end of a paragraph or list item here, not of a printed line.
+    text.replace(Regex("""\s*\n\s*"""), "\n\n")
+}
+
+/** For text that needs no recognizing: no model is loaded, and none is offered. */
+private object NoPictures : OcrEngine {
+    override suspend fun recognize(bitmap: Bitmap): OcrResult = error("there is no picture")
+}
 
 /** Starts reading what [load] gives as soon as it opens, and again when [what] changes. */
 @Composable
