@@ -23,6 +23,8 @@ scripts/release.sh                                     # phone APK (arm64, R8, r
 scripts/release-smoke.sh                               # the R8 release build, exercised on the emulator
 ```
 
+Every merge to `main` publishes a signed phone APK as a GitHub release (`.github/workflows/release.yml`). The signing key is `signing/release.p12`, encrypted with the `RELEASE_KEY_PASSWORD` repository secret. **Keep a copy of that password:** GitHub never shows it again, and without it no update can be installed over the app.
+
 Scripts re-run themselves inside the container when started on the host.
 
 **Host `adb` talks to real phones.** Use the scripts (container adb) for the emulator.
