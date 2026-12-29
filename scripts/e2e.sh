@@ -165,6 +165,17 @@ if "${A[@]}" shell dumpsys activity activities | grep -m1 "ResumedActivity" | gr
 "${A[@]}" shell settings delete secure accessibility_button_targets >/dev/null
 "${A[@]}" shell am force-stop com.android.settings
 
+# Text selected in another app, as Android's selection menu sends it.
+"${A[@]}" shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 3
+"${A[@]}" logcat -c
+"${A[@]}" shell "am start -a android.intent.action.PROCESS_TEXT -t text/plain \
+  --es android.intent.extra.PROCESS_TEXT 'The library opens at nine.' -n dev.readaloud/.MainActivity" >/dev/null
+said_in ReadAloud.Reader reading "^The library opens at nine\\.$"; sleep 1; shot "selection"
+"${A[@]}" shell input keyevent KEYCODE_BACK; sleep 2
+if "${A[@]}" shell dumpsys activity activities | grep -m1 "ResumedActivity" | grep -q "com.android.settings"; then
+  log "ok   back from the selected text"; else log "FAIL selected text: Back did not return to the other app"; fail=1; fi
+"${A[@]}" shell am force-stop com.android.settings
+
 # The magnifier: real preview, colors and a held picture.
 showing() {  # name: a screenshot without the camera picture is under 100 kB
   if [ "$(stat -c %s "$OUT/$1.png")" -gt 150000 ]; then log "ok   $1"; else log "FAIL $1: the picture is black"; fail=1; fi

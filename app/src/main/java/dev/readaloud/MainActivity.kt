@@ -46,6 +46,9 @@ sealed interface Incoming {
 
     /** Read the picture of another app's screen, from [ReadScreenService]. */
     data object Screen : Incoming
+
+    /** Read text selected in another app. */
+    data class Selection(val text: String) : Incoming
 }
 
 class MainActivity : ComponentActivity() {
@@ -62,6 +65,9 @@ class MainActivity : ComponentActivity() {
             IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.let(Incoming::File)
 
         Intent.ACTION_VIEW -> intent.data?.let(Incoming::File)
+
+        Intent.ACTION_PROCESS_TEXT ->
+            intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.let { Incoming.Selection(it.toString()) }
 
         ACTION_READ_TEXT -> Incoming.Camera
 

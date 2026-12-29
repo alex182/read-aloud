@@ -47,6 +47,12 @@
                 <data android:mimeType="image/*" />
                 <data android:mimeType="application/pdf" />
             </intent-filter>
+            <!-- "Read aloud" in the menu that Android shows for selected text, in any app (T29). -->
+            <intent-filter android:label="Read aloud">
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
         </activity>
         <service
             android:name=".ReadTextTile"

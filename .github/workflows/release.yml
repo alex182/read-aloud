@@ -5,13 +5,13 @@ on:
   push:
     branches: [main]
 
-# One release at a time, so that two runs can't both make a signing key.
+# One release at a time, in order.
 concurrency:
   group: release
   cancel-in-progress: false
 
 permissions:
-  contents: write # publishes the release (and, for now, commits the new signing key)
+  contents: write # publishes the release
 
 jobs:
   release:
@@ -25,42 +25,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-
-      # TEMPORARY: makes the signing key on the first run and commits it to main, encrypted with
-      # the RELEASE_KEY_PASSWORD secret. Delete this step once signing/release.p12 is on main;
-      # the steps below only need the file and the secret.
-      - name: Make the signing key (temporary)
-        env:
-          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          # The checkout can be older than the key (a re-run, or a merge queued behind the first run).
-          git fetch --depth=1 origin main
-          if git cat-file -e "FETCH_HEAD:$KEY_FILE" 2>/dev/null; then
-            git checkout FETCH_HEAD -- "$KEY_FILE"
-            echo "$KEY_FILE is already on main: this step can be removed."
-            exit 0
-          fi
-          # The repository is public, so this password is all that protects the key.
-          if ! [[ "${RELEASE_KEY_PASSWORD:-}" =~ ^[A-Za-z0-9+/=_-]{32,}$ ]]; then
-            echo "::error::Set the RELEASE_KEY_PASSWORD secret to the output of: openssl rand -hex 32"
-            exit 1
-          fi
-          git checkout -q -B signing-key FETCH_HEAD
-          mkdir -p "$(dirname "$KEY_FILE")"
-          keytool -genkeypair -keystore "$KEY_FILE" -storetype PKCS12 -alias readaloud \
-            -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=Read Aloud" \
-            -storepass:env RELEASE_KEY_PASSWORD -keypass:env RELEASE_KEY_PASSWORD
-          git add "$KEY_FILE"
-          git -c user.name="github-actions[bot]" \
-            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -q -m "Add the encrypted release signing key"
-          # A push made with this token does not start another run.
-          git push "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" HEAD:main
-          git checkout -q "$GITHUB_SHA"
-          git checkout signing-key -- "$KEY_FILE"
-          echo "::notice::Made $KEY_FILE and committed it to main. The temporary step can be removed."
 
       # Without keystore.properties Gradle falls back to the debug key, so stop here instead.
       - name: Set up signing

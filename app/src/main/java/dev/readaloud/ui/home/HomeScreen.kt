@@ -105,5 +105,6 @@ const val HELP_TEXT =
         "After reading a page, choose Next page to add another, or More to copy the text. " +
         "To copy just one sentence, hold your finger on it. " +
         "To hear the text in another app, choose Read a photo, then Other apps. " +
+        "Or select some text there, and choose Read aloud in the menu that Android shows. " +
         "To find a word, like a gate number, choose Read text, then Find. " +
         "Everything else stays on your phone."
