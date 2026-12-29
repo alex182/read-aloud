@@ -10,10 +10,7 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -28,7 +25,6 @@ import dev.readaloud.ui.photo.PhotoScreen
 import dev.readaloud.ui.reader.DocumentScreen
 import dev.readaloud.ui.reader.OtherAppScreen
 import dev.readaloud.ui.reader.ReaderScreen
-import dev.readaloud.ui.reader.SelectionScreen
 import dev.readaloud.ui.settings.SettingsScreen
 import dev.readaloud.ui.settings.SettingsSectionScreen
 import kotlinx.coroutines.flow.StateFlow
@@ -40,7 +36,6 @@ object Routes {
     const val FIND = "find"
     const val PHOTO = "photo"
     const val OTHER_APP = "other-app"
-    const val SELECTION = "selection"
     const val OTHER_APP_SETUP = "other-app-setup"
     const val SETTINGS = "settings"
     const val SETTINGS_SECTION = "settings/{section}"
@@ -50,7 +45,7 @@ object Routes {
         "document?uri=${Uri.encode(uri.toString())}&intro=${Uri.encode(intro ?: "")}"
 }
 
-/** [incoming] is handled as soon as it arrives: a file or text is read, or the camera opens. */
+/** [incoming] is handled as soon as it arrives: a file is read, or the camera opens. */
 @Composable
 fun AppNavigation(app: ReadAloudApp, incoming: StateFlow<Incoming?>, onIncomingHandled: () -> Unit) {
     val nav = rememberNavController()
@@ -58,21 +53,12 @@ fun AppNavigation(app: ReadAloudApp, incoming: StateFlow<Incoming?>, onIncomingH
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) nav.navigate(Routes.document(uri, null)) { popUpTo(Routes.HOME) }
         }
-    val activity = LocalActivity.current
-    val backToOtherApp = {
-        activity?.moveTaskToBack(true)
-        nav.popBackStack(Routes.HOME, false)
-        Unit
-    }
-    // Text selected in another app. Not part of the route: it can be long, and routes are saved.
-    var selection by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(incoming) {
         incoming.collect { request ->
             val route = when (request) {
                 is Incoming.File -> Routes.document(request.uri, null)
                 Incoming.Camera -> Routes.READER
                 Incoming.Screen -> Routes.OTHER_APP
-                is Incoming.Selection -> Routes.SELECTION.also { selection = request.text }
                 null -> return@collect
             }
             nav.navigate(route) { popUpTo(Routes.HOME) }
@@ -136,26 +122,20 @@ fun AppNavigation(app: ReadAloudApp, incoming: StateFlow<Incoming?>, onIncomingH
         composable(Routes.OTHER_APP_SETUP) { OtherAppSetupScreen(onBack = { nav.popBackStack() }) }
         composable(Routes.OTHER_APP) {
             val picture = remember { app.screenPicture }
+            val activity = LocalActivity.current
+            val back = {
+                activity?.moveTaskToBack(true)
+                nav.popBackStack(Routes.HOME, false)
+                Unit
+            }
             DisposableEffect(picture) {
                 // Gone if Android closed the app in the meantime.
                 if (picture == null) nav.popBackStack(Routes.HOME, false)
                 onDispose { if (app.screenPicture === picture) app.screenPicture = null }
             }
             if (picture != null) {
-                BackHandler(onBack = backToOtherApp)
-                OtherAppScreen(picture, app.ocr, app::updateSettings, onBack = backToOtherApp)
-            }
-        }
-        composable(Routes.SELECTION) {
-            val text = remember { selection }
-            DisposableEffect(text) {
-                // Gone if Android closed the app in the meantime.
-                if (text == null) nav.popBackStack(Routes.HOME, false)
-                onDispose { if (selection === text) selection = null }
-            }
-            if (text != null) {
-                BackHandler(onBack = backToOtherApp)
-                SelectionScreen(text, app::updateSettings, onBack = backToOtherApp)
+                BackHandler(onBack = back)
+                OtherAppScreen(picture, app.ocr, app::updateSettings, onBack = back)
             }
         }
         composable(

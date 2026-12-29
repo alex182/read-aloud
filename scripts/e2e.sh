@@ -165,15 +165,14 @@ if "${A[@]}" shell dumpsys activity activities | grep -m1 "ResumedActivity" | gr
 "${A[@]}" shell settings delete secure accessibility_button_targets >/dev/null
 "${A[@]}" shell am force-stop com.android.settings
 
-# Text selected in another app, as Android's selection menu sends it.
+# Text selected in another app, as Android's selection menu sends it. That app stays in front.
 "${A[@]}" shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 3
 "${A[@]}" logcat -c
 "${A[@]}" shell "am start -a android.intent.action.PROCESS_TEXT -t text/plain \
-  --es android.intent.extra.PROCESS_TEXT 'The library opens at nine.' -n dev.readaloud/.MainActivity" >/dev/null
-said_in ReadAloud.Reader reading "^The library opens at nine\\.$"; sleep 1; shot "selection"
-"${A[@]}" shell input keyevent KEYCODE_BACK; sleep 2
+  --es android.intent.extra.PROCESS_TEXT 'The library opens at nine.' -n dev.readaloud/.ReadSelectionActivity" >/dev/null
+said_in ReadAloud.Reader reading "^The library opens at nine\\.$"
 if "${A[@]}" shell dumpsys activity activities | grep -m1 "ResumedActivity" | grep -q "com.android.settings"; then
-  log "ok   back from the selected text"; else log "FAIL selected text: Back did not return to the other app"; fail=1; fi
+  log "ok   the other app stays in front"; else log "FAIL selected text: the other app is not in front"; fail=1; fi
 "${A[@]}" shell am force-stop com.android.settings
 
 # The magnifier: real preview, colors and a held picture.
