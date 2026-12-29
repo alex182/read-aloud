@@ -17,7 +17,8 @@ android {
         applicationId = "dev.readaloud"
         minSdk = libs.versions.sdk.min.get().toInt()
         targetSdk = libs.versions.sdk.target.get().toInt()
-        versionCode = 1
+        // The release workflow passes its run number, so that each release installs over the last.
+        versionCode = (findProperty("readaloud.versionCode") as String?)?.toInt() ?: 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Pixel 8a is arm64; x86_64 is for the emulator. -Preadaloud.abis=arm64-v8a builds
