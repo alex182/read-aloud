@@ -9,6 +9,9 @@
 
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Reading selected text while another app is in front (T29). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <!-- "Newest screenshot" / "Newest photo" (T10). The file picker needs no permission. -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
@@ -47,13 +50,26 @@
                 <data android:mimeType="image/*" />
                 <data android:mimeType="application/pdf" />
             </intent-filter>
-            <!-- "Read aloud" in the menu that Android shows for selected text, in any app (T29). -->
-            <intent-filter android:label="Read aloud">
+        </activity>
+        <!-- "Speak" in the menu that Android shows for selected text, in any app (T29). -->
+        <activity
+            android:name=".ReadSelectionActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/read_selection"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
                 <action android:name="android.intent.action.PROCESS_TEXT" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+        <service
+            android:name=".SelectionService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
         <service
             android:name=".ReadTextTile"
             android:exported="true"

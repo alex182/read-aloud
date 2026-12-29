@@ -33,6 +33,10 @@ class ReadAloudApp : Application() {
     /** Created at startup so the voice model loads while the first screen draws. */
     lateinit var speaker: Speaker
         private set
+
+    /** [speaker] without its on/off switch. */
+    lateinit var plainSpeaker: Speaker
+        private set
     lateinit var feedback: Feedback
         private set
     lateinit var keys: HardwareKeys
@@ -74,6 +78,7 @@ class ReadAloudApp : Application() {
         // A small file: read it before the first screen, so it never draws with the wrong settings.
         val saved = runBlocking { repository.settings.first() }
         val piper = PiperSpeaker(this)
+        plainSpeaker = piper
         speaker = SwitchedSpeaker(piper) { settings.speech }
         feedback = DeviceFeedback(this) { settings }
         screenReader = ScreenReaderMonitor(this)

@@ -93,11 +93,7 @@ fun SwitchRow(
         } else if (onMore != null) {
             VoiceButton(
                 label = "More",
-                hint = if (ocr is SwappableOcr) {
-                    "Copy the text, or read the picture again another way."
-                } else {
-                    "Copy the text."
-                },
+                hint = "Copy the text, or read the picture again another way.",
                 onActivate = onMore,
                 modifier = each
             )

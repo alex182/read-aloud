@@ -273,7 +273,10 @@ It speaks for itself; it does not need TalkBack. OCR and speech run entirely on 
 - **Not yet tried on a real phone.**
 
 ### T29 [x] Read selected text (other apps)
-- Select text in any app and choose "Read aloud" in Android's selection menu (it may be under the three dots). The app opens and reads it: paused, stepped through and copied like a file. Back returns to the other app.
-- Nothing to set up, and no permission. The text stays in memory and is dropped when the screen is closed. No OCR model is loaded.
+- Select text in any app and choose "Speak" in Android's selection menu. It is read at once, and the other app stays in front: `ReadSelectionActivity` draws nothing and hands the text to `SelectionService`.
+- Android's media player (notifications, lock screen) and headset buttons pause, resume, step by sentence and stop. Selecting other text replaces it, and opening Read Aloud ends it. It pauses for phone calls and other players. Paused for 10 minutes, it closes.
+- It speaks even with the voice turned off: the user asked for it. The player doesn't show the text.
+- No setup. The text stays in memory. No OCR model is loaded.
+- Android, or the app showing the menu, decides the order of the menu. An app can't move its entry; Android puts these after its own (Copy, Share, Select all), so it is often behind the three dots. The name is short to fit more often, and isn't "Read aloud" because Google's Select to Speak has an entry with that name.
 - Apps that draw their own selection menu may not offer it; "Read my screen" (T28) still works there.
 - **Not yet tried on a real phone.**
