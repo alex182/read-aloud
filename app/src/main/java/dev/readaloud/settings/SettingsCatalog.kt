@@ -1,6 +1,7 @@
 package dev.readaloud.settings
 
 import dev.readaloud.ui.voice.ActivationMode
+import dev.readaloud.ui.voice.ButtonSide
 import dev.readaloud.ui.voice.OcrModel
 import dev.readaloud.ui.voice.ReadingColors
 import dev.readaloud.ui.voice.VoiceSettings
@@ -28,6 +29,7 @@ object SettingsCatalog {
             ActivationMode.TAP to "Tap to use",
             ActivationMode.DOUBLE_TAP to "Double tap to use"
         )
+    val buttonSides = ButtonSide.entries.map { it to it.title }
     val ocrModels = listOf(OcrModel.PADDLE, OcrModel.ML_KIT).map { it to it.title }
     val textSizes = listOf(1.0f to "Large", 1.3f to "Larger", 1.7f to "Largest")
 
@@ -123,7 +125,8 @@ object SettingsCatalog {
             ),
             Section(
                 "Buttons and keys",
-                "How buttons, volume keys and the headset button work, and the vibrations and sounds they make.",
+                "How buttons, volume keys and the headset button work, the vibrations and sounds they make, " +
+                    "and the button over other apps.",
                 listOf(
                     Item(
                         "Buttons",
@@ -150,6 +153,15 @@ object SettingsCatalog {
                         listOf("Volume and headset", "Volume keys only", "Headset only", "Off"),
                         { it.volumeKeys to it.headsetButton },
                         { s, a, b -> s.copy(volumeKeys = a, headsetButton = b) }
+                    ),
+                    Item(
+                        "Floating button",
+                        "The button over other apps that reads selected text, or the screen. Tap to choose: my own, " +
+                            "on the right or the left side; or Android's, which you can hold and drag. " +
+                            "It shows once Read my screen is turned on, under Read a photo, Other apps. " +
+                            "If you use mine, turn off the Read my screen shortcut there, or you will see both.",
+                        { nameOf(buttonSides, it.buttonSide) },
+                        { it.copy(buttonSide = after(buttonSides, it.buttonSide)) }
                     )
                 )
             ),

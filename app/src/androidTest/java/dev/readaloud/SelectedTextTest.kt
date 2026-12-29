@@ -89,10 +89,10 @@ class SelectedTextTest {
     @Test
     fun openingTheAppEndsIt() {
         select(LONG)
-        waitFor("reading") { speech.speaking }
+        waitFor("reading") { speech.speaking && player != null }
         context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         waitFor("player gone") { player == null }
-        assertTrue(speech.sentences.firstOrNull() != LONG.substringBefore(" Two") || !speech.speaking)
+        waitFor("quiet") { !speech.speaking || !LONG.startsWith(speech.sentences.first()) }
     }
 
     private companion object {

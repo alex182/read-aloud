@@ -27,13 +27,16 @@ import dev.readaloud.ui.voice.VoiceButton
 import dev.readaloud.ui.voice.VoiceScreen
 
 private const val OFF =
-    "Read my screen reads the text in any app, when you press a button. To turn it on, tap Open settings, " +
+    "Read my screen reads the text you selected in any app, or the whole screen, when you press a button. " +
+        "To turn it on, tap Open settings, " +
         "then choose Read my screen, and turn on both the service and its shortcut. " +
         "If Android says the setting is restricted, come back and tap App info. There, open the menu at the " +
         "top right, choose Allow restricted settings, and try again."
 private const val ON =
     "Read my screen is on. In any app, press the accessibility button or the shortcut you chose. " +
-        "I take one picture of the screen and read it. Back takes you to that app again. " +
+        "If you selected some text, I read just that, and you stay in the app. Press again to stop. " +
+        "If not, I take one picture of the screen and read it. Back takes you to that app again. " +
+        "To choose the side the button is on, go to Settings, Buttons and keys. " +
         "To turn it off, tap Open settings."
 
 /** How to turn on [ReadScreenService], which only the user can do, in Android's settings. */

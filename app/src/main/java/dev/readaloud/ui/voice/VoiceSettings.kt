@@ -25,6 +25,14 @@ enum class OcrModel(val title: String) {
     PADDLE("Paddle")
 }
 
+/** The button over other apps that reads selected text or the screen (T31). */
+enum class ButtonSide(val title: String) {
+    /** The accessibility button that Android itself shows; it can be dragged to another place. */
+    ANDROID("Android's"),
+    RIGHT("Right side"),
+    LEFT("Left side")
+}
+
 /** Colors of the text being read. */
 enum class ReadingColors {
     WHITE_ON_BLACK,
@@ -68,6 +76,8 @@ data class VoiceSettings(
     val volumeKeys: Boolean = true,
     /** The headset (or Bluetooth) play/pause button pauses and resumes reading. */
     val headsetButton: Boolean = true,
+    /** Which button there is over other apps, once Read my screen is turned on. */
+    val buttonSide: ButtonSide = ButtonSide.ANDROID,
     /** Up to three facts to hear first on a nutrition label; "" for a place not used. */
     val nutrientsFirst: List<String> = listOf("", "", ""),
     /** On a medicine label, read the medicine, directions and refills before the rest. */

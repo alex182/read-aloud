@@ -173,6 +173,22 @@ if "${A[@]}" shell dumpsys activity activities | grep -m1 "ResumedActivity" | gr
 said_in ReadAloud.Reader reading "^The library opens at nine\\.$"
 if "${A[@]}" shell dumpsys activity activities | grep -m1 "ResumedActivity" | grep -q "com.android.settings"; then
   log "ok   the other app stays in front"; else log "FAIL selected text: the other app is not in front"; fail=1; fi
+
+# The accessibility button, with text selected: read while the other app stays in front.
+"${A[@]}" shell settings put secure enabled_accessibility_services "$SERVICE"
+"${A[@]}" shell settings put secure accessibility_button_targets "$SERVICE"
+"${A[@]}" shell settings put secure accessibility_shortcut_target_service "$SERVICE"
+"${A[@]}" shell settings put secure accessibility_shortcut_dialog_shown 1
+"${A[@]}" shell am start -W -a android.settings.APP_SEARCH_SETTINGS >/dev/null; sleep 4
+"${A[@]}" shell input text "library"; sleep 3
+"${A[@]}" shell input keycombination KEYCODE_CTRL_LEFT KEYCODE_A; sleep 1   # select all of it
+"${A[@]}" logcat -c
+"${A[@]}" shell input keycombination -t 3500 KEYCODE_VOLUME_UP KEYCODE_VOLUME_DOWN   # the button's shortcut
+said_in ReadAloud.Reader reading "^library$"
+said_in ReadAloud.Screen pressed "^selection$"
+"${A[@]}" shell settings delete secure enabled_accessibility_services >/dev/null
+"${A[@]}" shell settings delete secure accessibility_button_targets >/dev/null
+"${A[@]}" shell settings delete secure accessibility_shortcut_target_service >/dev/null
 "${A[@]}" shell am force-stop com.android.settings
 
 # The magnifier: real preview, colors and a held picture.

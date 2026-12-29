@@ -3,6 +3,7 @@ package dev.readaloud.settings
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.readaloud.ui.voice.ActivationMode
+import dev.readaloud.ui.voice.ButtonSide
 import dev.readaloud.ui.voice.MagnifierColors
 import dev.readaloud.ui.voice.OcrModel
 import dev.readaloud.ui.voice.ReadingColors
@@ -32,6 +33,7 @@ class SettingsRepositoryTest {
                     earcons = false,
                     volumeKeys = false,
                     headsetButton = false,
+                    buttonSide = ButtonSide.LEFT,
                     aimingHelp = false,
                     aimingBeeps = true,
                     autoCapture = true,

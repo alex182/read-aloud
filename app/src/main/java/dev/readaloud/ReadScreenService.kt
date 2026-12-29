@@ -10,34 +10,95 @@ import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import dev.readaloud.ui.voice.Feedback
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
 
 /**
- * Reads the screen of whatever app is open (T28). Android's accessibility button or shortcut takes
- * one picture of the screen, and Read Aloud opens with its text. It does nothing at other times.
+ * Android's accessibility button or shortcut, or the app's own [FloatingButton], in any app. With text selected, reads
+ * that, and the app stays in front (T30). Otherwise takes one picture of the screen, and Read
+ * Aloud opens with its text (T28). It does nothing at other times.
  */
 class ReadScreenService : AccessibilityService() {
     private val app get() = application as ReadAloudApp
     private val pressed =
         object : AccessibilityButtonController.AccessibilityButtonCallback() {
-            override fun onClicked(controller: AccessibilityButtonController) = readScreen()
+            override fun onClicked(controller: AccessibilityButtonController) = read()
         }
+
+    private val button by lazy { FloatingButton(this, { app.settings.haptics }, ::read) }
+
+    /** The button must not cover text in the picture. */
+    private val takingPicture = MutableStateFlow(false)
+    private val scope = MainScope()
+    private var reading: Job? = null
+    private var showing: Job? = null
 
     override fun onServiceConnected() {
         accessibilityButtonController.registerAccessibilityButtonCallback(pressed)
         _on.value = true
+        showing = scope.launch {
+            combine(app.settingsFlow, MainActivity.inFront, takingPicture) { settings, inFront, picture ->
+                settings.buttonSide.takeIf { !inFront && !picture }
+            }.collect(button::show)
+        }
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
         _on.value = false
+        showing?.cancel()
+        button.show(null)
         return super.onUnbind(intent)
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
 
     override fun onInterrupt() = Unit
+
+    /** Pressed again while selected text is being read, with nothing new selected: stops it. */
+    private fun read() {
+        // Two taps in a row are one press: the second would undo the first.
+        if (reading?.isActive == true) return
+        reading = scope.launch {
+            val selected = SelectedText(this@ReadScreenService)
+            val text = selected.reported()
+            when {
+                selected.speakFromMenu() -> log("menu")
+
+                SelectionService.end() -> log("stop")
+
+                text != null -> {
+                    log("selection")
+                    startForegroundService(SelectionService.read(this@ReadScreenService, text))
+                }
+
+                else -> {
+                    log("screen")
+                    takingPicture.value = true
+                    delay(HIDE_MS)
+                    readScreen()
+                }
+            }
+            delay(DOUBLE_PRESS_MS)
+            takingPicture.value = false
+        }
+    }
+
+    /** scripts/e2e.sh checks this line. */
+    private fun log(what: String) {
+        if (BuildConfig.DEBUG) Log.i("ReadAloud.Screen", "pressed: $what")
+    }
 
     private fun readScreen() = takeScreenshot(
         Display.DEFAULT_DISPLAY,
@@ -78,6 +139,8 @@ class ReadScreenService : AccessibilityService() {
     }
 
     companion object {
+        private const val HIDE_MS = 150L
+        private const val DOUBLE_PRESS_MS = 1_000L
         private val _on = MutableStateFlow(false)
 
         /** Whether it is turned on in Android's settings. */
