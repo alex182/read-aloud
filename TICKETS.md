@@ -283,8 +283,8 @@ It speaks for itself; it does not need TalkBack. OCR and speech run entirely on 
 
 ### T30 [x] The button reads selected text
 - With text selected, the button of T28 reads that, as in T29, and the other app stays in front. This saves opening the three dots in Android's selection menu.
-- `SelectedText` presses "Speak" in that menu, which gives the exact text, also in web pages. The menu is known by Android's own view names, so no button of the app is ever pressed. In apps with a menu of their own, it uses the selection the app reports, never from a password field.
-- Pressed again while that is being read, it stops. With nothing selected, it takes a picture as before.
+- `SelectedText` presses "Speak" in that menu, which gives the exact text, also in web pages. The menu is a small window known by Android's own words (Copy, More options), so no button of the app is pressed. Android 17 draws it in another process, so its views must be gone through one by one; a search by view name finds nothing (v0.1.0-6 read the screen instead). In apps with a menu of their own, it uses the selection the app reports, never from a password field.
+- Pressed again while that is being read, it stops. With nothing selected it says so and stays in the other app; only another press within 10 seconds takes a picture and opens Read Aloud.
 - **Not yet tried on a real phone.**
 
 ### T31 [x] The button's side
