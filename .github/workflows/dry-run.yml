@@ -1,0 +1,68 @@
+name: Dry run
+on: {push: {branches: [ci/release-apk-dry-run]}}
+permissions: {contents: read}
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    strategy: {fail-fast: false, matrix: {include: [{api: "36", tag: google_apis, gpu: swangle, apk: debug, n: 1}]}}
+    env: {READALOUD_IN_DEV: "1", ANDROID_AVD_HOME: /home/runner/.android/avd, GH_TOKEN: "${{ github.token }}", BOOT_TIMEOUT: "400", EMU_GPU: "${{ matrix.gpu }}", SYSTEM_IMAGE: "system-images;android-${{ matrix.api }};${{ matrix.tag }};x86_64"}
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-java@v6
+        with: {distribution: temurin, java-version: "21"}
+      - name: SDK
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.2" "build-tools;37.0.0" emulator platform-tools "$SYSTEM_IMAGE" >/dev/null
+          for d in cmdline-tools/latest/bin platform-tools emulator; do echo "$ANDROID_HOME/$d" >> "$GITHUB_PATH"; done
+          mkdir -p "$ANDROID_AVD_HOME"; sudo ln -s "$GITHUB_WORKSPACE" /workspace
+      - name: Lint, unit tests, build
+        run: |
+          scripts/fetch-models.sh
+          cd /workspace && ./gradlew --console=plain ktlintCheck testDebugUnitTest assembleDebug assembleDebugAndroidTest
+      - name: Emulator
+        id: emu
+        run: |
+          (cd /workspace && ./gradlew --stop); pkill -f KotlinCompileDaemon || true
+          scripts/emu-start.sh || { adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done; adb shell input keyevent 82; }
+          adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton || true
+          [ "${{ matrix.api }}" = 36 ] || { adb shell device_config list selection_toolbar || true; adb shell device_config put selection_toolbar remote_selection_toolbar_enabled true || true; adb shell service list | grep -i selection || true; }
+          sleep 50; F=app/build/outputs/apk/debug/app-debug.apk
+          [ "${{ matrix.apk }}" = debug ] || { gh release download v0.1.0-6 --repo "$GITHUB_REPOSITORY" --pattern '*.apk'; F=$(ls read-aloud-*.apk); }
+          adb install -g $(find app/build/outputs/apk/androidTest -name "*.apk"); ls -la $F; adb install -g $F || { sleep 40; adb install -g $F; }
+      - name: Device tests
+        run: |
+          set -o pipefail
+          adb shell am instrument -w -e class dev.readaloud.SelectedTextTest,dev.readaloud.settings.SettingsRepositoryTest,dev.readaloud.ui.SettingsScreenTest dev.readaloud.test/androidx.test.runner.AndroidJUnitRunner | tee out.txt; grep -q '^OK (' out.txt
+      - name: Button
+        if: ${{ !cancelled() && steps.emu.outcome == 'success' }}
+        run: |
+          set +e
+          S=dev.readaloud/dev.readaloud.ReadScreenService
+          on() { adb shell settings put secure enabled_accessibility_services $S; adb shell settings put secure accessibility_button_targets $S; adb shell settings put secure accessibility_shortcut_target_service $S; adb shell settings put secure accessibility_shortcut_dialog_shown 1; adb shell settings put secure accessibility_enabled 1; sleep 3; }
+          shot() { adb exec-out screencap -p > $1.png; }
+          said() { sleep ${1:-8}; adb logcat -d -s ReadAloud.Reader:I ReadAloud.TTS:I ReadAloud.Screen:I AndroidRuntime:E | grep -v beginning; adb shell dumpsys activity activities | grep -m1 ' ResumedActivity'; }
+          tapb() { adb logcat -c; adb shell input keycombination -t 3500 KEYCODE_VOLUME_UP KEYCODE_VOLUME_DOWN; said $2; }   # the floating button
+          search() { adb shell am force-stop com.google.android.settings.intelligence; adb shell am start -W -a android.settings.APP_SEARCH_SETTINGS >/dev/null; sleep 5; adb shell input text $1; sleep 6; }
+          on
+          mkdir -p web; echo '<!doctype html><meta name=viewport content="width=device-width"><body style="font-size:32px;margin:8px"><p>Umbrella weather is here. It rains all day.</p><p>Second paragraph here.</p></body>' > web/index.html; (cd web; python3 -m http.server 8099 >/dev/null 2>&1 &) ; sleep 1
+          B=https://ftp.mozilla.org/pub/fenix/releases; V=$(curl -fsSL $B/ | grep -oE 'releases/[0-9]+\.[0-9]+(\.[0-9]+)?/' | grep -oE '[0-9.]+' | sort -V | tail -1); echo "firefox $V"
+          curl -fsSL -o ff.apk $B/$V/android/fenix-$V-android-x86_64/fenix-$V.multi.android-x86_64.apk; adb install -g ff.apk
+          go() { adb shell am start -W -a android.intent.action.VIEW -d "http://10.0.2.2:8099/?$2" $1 >/dev/null; sleep ${3:-10}; }
+          go org.mozilla.firefox a 25
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml > u.xml
+            n=$(grep -oE '<node [^>]*>' u.xml | grep -iE ' text="(Cancel|Not now|Skip|Maybe later|Continue|Start browsing|Got it)"' | head -1); [ -n "$n" ] || break
+            set -- $(echo "$n" | grep -o ' bounds="[^"]*"' | tr -c '0-9\n' ' '); adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); sleep 4
+          done
+          go com.android.chrome a 15; scripts/emu-tap.sh "Use without an account"; sleep 6; scripts/emu-tap.sh "No thanks"; sleep 5; on
+          for p in org.mozilla.firefox com.android.chrome; do echo "== $p"; go $p c 8; adb shell input swipe 130 400 130 400 1200; sleep 4; shot s1; tapb 0 8; done
+          echo "== firefox, nothing selected"; go org.mozilla.firefox d 8; tapb 0 3; shot s2
+          for f in s1 s2 s3 s4 s5; do echo "BEGIN $f"; base64 -w 1000 $f.png; echo "END $f"; done; true
+      - name: Why it died
+        if: ${{ failure() }}
+        timeout-minutes: 1
+        run: adb logcat -d -b crash | grep -vE '^ +at|#[0-9]' | cut -c1-220 | tail -40; tail -5 /tmp/emulator.log
