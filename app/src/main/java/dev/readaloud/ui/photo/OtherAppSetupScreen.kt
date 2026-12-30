@@ -35,7 +35,8 @@ private const val OFF =
 private const val ON =
     "Read my screen is on. In any app, press the accessibility button or the shortcut you chose. " +
         "If you selected some text, I read just that, and you stay in the app. Press again to stop. " +
-        "If not, I take one picture of the screen and read it. Back takes you to that app again. " +
+        "If nothing is selected, press twice to read the whole screen: I take one picture of it. " +
+        "Back takes you to that app again. " +
         "To choose the side the button is on, go to Settings, Buttons and keys. " +
         "To turn it off, tap Open settings."
 

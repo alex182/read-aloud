@@ -1,6 +1,8 @@
 package dev.readaloud
 
 import android.accessibilityservice.AccessibilityService
+import android.annotation.SuppressLint
+import android.content.res.Resources
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import kotlinx.coroutines.delay
@@ -11,27 +13,37 @@ import kotlinx.coroutines.delay
  */
 class SelectedText(private val service: AccessibilityService) {
     private val speak = service.getString(R.string.read_selection)
-    private val copy = service.getString(android.R.string.copy)
+    private val open = system("floating_toolbar_open_overflow_description", "More options")
+    private val close = system("floating_toolbar_close_overflow_description", "Close overflow")
+
+    /** What tells Android's menu from other small windows. */
+    private val signs = setOf(service.getString(android.R.string.copy), open, close)
 
     /**
      * Presses "Speak" in Android's menu for selected text, behind the three dots if need be. That
      * gives the exact text, also in web pages. False if there is no such menu on the screen.
      */
     suspend fun speakFromMenu(): Boolean {
-        val items = menuItems()
-        items.firstOrNull { it.label == speak }?.let { return it.press() }
-        // With only a cursor, the menu has Paste but no Copy.
-        if (items.none { it.label == copy }) return false
-        val more = inMenu(MORE).firstOrNull() ?: return false
-        if (!more.press()) return false
+        var opened = false
         repeat(STEPS) {
+            val menu = menu()
+            menu.firstOrNull { speak in it.labels }?.let { return it.press() }
+            when {
+                // It can be away for a moment, such as while the page moves.
+                menu.isEmpty() -> if (!opened && it >= STEPS_WITHOUT_MENU) return false
+
+                !opened -> {
+                    opened = menu.firstOrNull { node -> open in node.labels }?.press() ?: false
+                    if (!opened) return false
+                }
+
+                // A long list: the entry may be further down.
+                else -> menu.firstOrNull { node -> node.isScrollable }
+                    ?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
+            }
             delay(STEP_MS)
-            val now = menuItems()
-            now.firstOrNull { it.label == speak }?.let { return it.press() }
-            // A long list: the entry may be further down.
-            if (now.isNotEmpty()) now.last().scrollOn()
         }
-        inMenu(MORE).firstOrNull()?.press() // close it again
+        menu().firstOrNull { close in it.labels }?.press()
         return false
     }
 
@@ -60,32 +72,47 @@ class SelectedText(private val service: AccessibilityService) {
         }
     }
 
-    private fun menuItems() = inMenu(ITEM)
-
-    /** Views of Android's own menu, by name, so that no button of the app is ever pressed. */
-    private fun inMenu(id: String): List<AccessibilityNodeInfo> = service.windows
-        .filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
+    /**
+     * Everything in Android's menu; empty if it isn't there. Android 17 draws it in another process,
+     * inside a surface of the app's window. Searching a window by view name doesn't look in there;
+     * going through the views does. System windows are left out: the one with Android's floating
+     * accessibility button has a "More options" too.
+     */
+    private fun menu(): List<AccessibilityNodeInfo> = service.windows
+        .filter { !it.isActive && it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
         .mapNotNull { it.root }
-        .flatMap { it.findAccessibilityNodeInfosByViewId(id) }
-        .filter { it.isVisibleToUser }
+        .filter { it.packageName != service.packageName }
+        .map { views(it) }
+        .firstOrNull { views -> views.any { view -> view.labels.any(signs::contains) } }
+        .orEmpty()
 
-    private val AccessibilityNodeInfo.label get() = text?.toString()
+    private fun views(root: AccessibilityNodeInfo): List<AccessibilityNodeInfo> {
+        val found = mutableListOf(root)
+        var next = 0
+        while (next < found.size && found.size < MAX_MENU_NODES) {
+            val view = found[next++]
+            for (i in 0 until view.childCount) view.getChild(i)?.let(found::add)
+        }
+        return found
+    }
+
+    private val AccessibilityNodeInfo.labels get() = listOfNotNull(text?.toString(), contentDescription?.toString())
 
     private fun AccessibilityNodeInfo.press(): Boolean = generateSequence(this) { it.parent }
         .firstOrNull { it.isClickable }
         ?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
 
-    private fun AccessibilityNodeInfo.scrollOn() {
-        generateSequence(this) { it.parent }
-            .firstOrNull { it.isScrollable }
-            ?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
+    /** Android's own words, in the phone's language. They have no public name. */
+    @SuppressLint("DiscouragedApi")
+    private fun system(name: String, otherwise: String): String = with(Resources.getSystem()) {
+        getIdentifier(name, "string", "android").takeIf { it != 0 }?.let(::getString) ?: otherwise
     }
 
     private companion object {
-        const val ITEM = "android:id/floating_toolbar_menu_item_text"
-        const val MORE = "android:id/overflow"
-        const val STEPS = 10
+        const val STEPS = 12
+        const val STEPS_WITHOUT_MENU = 3
         const val STEP_MS = 150L
         const val MAX_NODES = 3_000
+        const val MAX_MENU_NODES = 200
     }
 }

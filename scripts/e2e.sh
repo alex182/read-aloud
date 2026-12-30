@@ -157,6 +157,8 @@ SERVICE=dev.readaloud/dev.readaloud.ReadScreenService
 "${A[@]}" logcat -c
 shot "other-app-button"
 "${A[@]}" shell input tap 1017 1675   # Android's floating accessibility button
+said_in ReadAloud.Screen pressed "^nothing$"; sleep 2
+"${A[@]}" shell input tap 1017 1675   # again: the whole screen
 said_in ReadAloud.Reader reading "Battery|Network|Connected"; sleep 1; shot "other-app"
 "${A[@]}" shell input keyevent KEYCODE_BACK; sleep 2
 if "${A[@]}" shell dumpsys activity activities | grep -m1 "ResumedActivity" | grep -q "com.android.settings"; then

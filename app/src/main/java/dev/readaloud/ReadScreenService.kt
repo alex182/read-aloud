@@ -4,11 +4,14 @@ import android.accessibilityservice.AccessibilityButtonController
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
 import android.graphics.Bitmap
+import android.os.Build
+import android.os.SystemClock
 import android.util.Log
 import android.view.Display
 import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
+import android.widget.Toast
 import dev.readaloud.ui.voice.Feedback
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -21,9 +24,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /**
- * Android's accessibility button or shortcut, or the app's own [FloatingButton], in any app. With text selected, reads
- * that, and the app stays in front (T30). Otherwise takes one picture of the screen, and Read
- * Aloud opens with its text (T28). It does nothing at other times.
+ * Android's accessibility button or shortcut, or the app's own [FloatingButton], in any app. Does
+ * what "Speak" in Android's menu for selected text does (T30). With nothing selected it says so;
+ * only a second press takes a picture of the screen and opens Read Aloud with its text (T28).
  */
 class ReadScreenService : AccessibilityService() {
     private val app get() = application as ReadAloudApp
@@ -38,9 +41,14 @@ class ReadScreenService : AccessibilityService() {
     private val takingPicture = MutableStateFlow(false)
     private val scope = MainScope()
     private var reading: Job? = null
+
+    /** Until when another press reads the whole screen. */
+    private var screenUntil = 0L
     private var showing: Job? = null
 
     override fun onServiceConnected() {
+        // Views are remembered until an event says they changed, and this service gets no events.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) isCacheEnabled = false
         accessibilityButtonController.registerAccessibilityButtonCallback(pressed)
         _on.value = true
         showing = scope.launch {
@@ -83,8 +91,16 @@ class ReadScreenService : AccessibilityService() {
                     startForegroundService(SelectionService.read(this@ReadScreenService, text))
                 }
 
+                SystemClock.elapsedRealtime() > screenUntil -> {
+                    log("nothing")
+                    screenUntil = SystemClock.elapsedRealtime() + SCREEN_OFFER_MS
+                    app.helpVoice.speak(NOTHING)
+                    Toast.makeText(this@ReadScreenService, NOTHING, Toast.LENGTH_LONG).show()
+                }
+
                 else -> {
                     log("screen")
+                    screenUntil = 0
                     takingPicture.value = true
                     delay(HIDE_MS)
                     readScreen()
@@ -139,6 +155,8 @@ class ReadScreenService : AccessibilityService() {
     }
 
     companion object {
+        private const val NOTHING = "No text is selected. Press again to read the whole screen."
+        private const val SCREEN_OFFER_MS = 10_000L
         private const val HIDE_MS = 150L
         private const val DOUBLE_PRESS_MS = 1_000L
         private val _on = MutableStateFlow(false)
