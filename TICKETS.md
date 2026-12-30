@@ -267,7 +267,7 @@ It speaks for itself; it does not need TalkBack. OCR and speech run entirely on 
 
 ### T28 [x] Read my screen (other apps)
 - `ReadScreenService`, an accessibility service. Its button or shortcut takes one picture of the screen, and the app opens with the text: read, paused and copied like a file. Back returns to the other app.
-- It asks for as little as Android allows: no events, no window contents, only pictures of the screen, and it takes one only when pressed. The picture stays in memory and is dropped when the text is closed.
+- It gets no events, and looks at the screen only when pressed. *(Since T30 it can also read window contents, to find selected text; the user's choice on 2026-12-29.)* The picture stays in memory and is dropped when the text is closed.
 - Set up under Read a photo, "Other apps". Only the user can turn it on. Since the app isn't from a store, Android first wants "Allow restricted settings" in App info.
 - Apps that forbid screenshots show up black, and no text is found.
 - **Not yet tried on a real phone.**
@@ -279,4 +279,16 @@ It speaks for itself; it does not need TalkBack. OCR and speech run entirely on 
 - No setup. The text stays in memory. No OCR model is loaded.
 - Android, or the app showing the menu, decides the order of the menu. An app can't move its entry; Android puts these after its own (Copy, Share, Select all), so it is often behind the three dots. The name is short to fit more often, and isn't "Read aloud" because Google's Select to Speak has an entry with that name.
 - Apps that draw their own selection menu may not offer it; "Read my screen" (T28) still works there.
+- **Not yet tried on a real phone.**
+
+### T30 [x] The button reads selected text
+- With text selected, the button of T28 reads that, as in T29, and the other app stays in front. This saves opening the three dots in Android's selection menu.
+- `SelectedText` presses "Speak" in that menu, which gives the exact text, also in web pages. The menu is known by Android's own view names, so no button of the app is ever pressed. In apps with a menu of their own, it uses the selection the app reports, never from a password field.
+- Pressed again while that is being read, it stops. With nothing selected, it takes a picture as before.
+- **Not yet tried on a real phone.**
+
+### T31 [x] The button's side
+- Settings, Buttons and keys, "Floating button": Android's (the default), or the app's own on the right or left side. An app can't move Android's button; the user can, by holding and dragging it.
+- `FloatingButton` is drawn by the accessibility service, which needs no other permission. 72dp, halfway down, above the keyboard. It is hidden in Read Aloud itself and in the picture of the screen.
+- With the app's own button, Android's shortcut for Read my screen should be turned off, or both show. The app can't do that.
 - **Not yet tried on a real phone.**

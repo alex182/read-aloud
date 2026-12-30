@@ -7,6 +7,6 @@
     <!-- In Android's menu for selected text. Short, to fit; Google's own entry is "Read aloud". -->
     <string name="read_selection">Speak</string>
     <string name="read_screen">Read my screen</string>
-    <string name="read_screen_summary">Reads the text on the screen of any app</string>
-    <string name="read_screen_description">When you press the accessibility button or shortcut, Read Aloud takes one picture of the screen and reads its text out loud. It never looks at the screen at any other time. The picture stays on this phone and is not saved.</string>
+    <string name="read_screen_summary">Reads the selected text, or the whole screen, in any app</string>
+    <string name="read_screen_description">When you press the accessibility button or shortcut, Read Aloud looks for selected text and reads it out loud. If nothing is selected, it takes one picture of the screen and reads the text in it. It never looks at the screen at any other time. The text and the picture stay on this phone and are not saved.</string>
 </resources>

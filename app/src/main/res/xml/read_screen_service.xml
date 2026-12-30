@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only what a picture of the screen needs: no events, and no access to what windows contain. -->
+<!-- For a picture of the screen, and to find selected text when the button is pressed. No events. -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityFeedbackType="feedbackGeneric"
-    android:accessibilityFlags="flagRequestAccessibilityButton"
-    android:canRetrieveWindowContent="false"
+    android:accessibilityFlags="flagRequestAccessibilityButton|flagRetrieveInteractiveWindows|flagReportViewIds"
+    android:canRetrieveWindowContent="true"
     android:canTakeScreenshot="true"
     android:description="@string/read_screen_description"
     android:isAccessibilityTool="true"

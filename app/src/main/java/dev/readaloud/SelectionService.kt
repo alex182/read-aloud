@@ -259,9 +259,11 @@ class SelectionService : Service() {
         fun read(context: Context, text: String): Intent =
             Intent(context, SelectionService::class.java).putExtra(TEXT, text)
 
-        /** Ends the reading, if any: the app itself is about to speak. */
-        fun end() {
-            running?.close()
+        /** Ends the reading. False if there was none. */
+        fun end(): Boolean {
+            val reading = running ?: return false
+            reading.close()
+            return true
         }
     }
 }

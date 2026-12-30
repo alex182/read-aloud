@@ -33,6 +33,8 @@ import dev.readaloud.ui.voice.LocalScreenReader
 import dev.readaloud.ui.voice.LocalSpeaker
 import dev.readaloud.ui.voice.LocalVoiceSettings
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
@@ -132,16 +134,24 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        // The app itself is about to speak.
         SelectionService.end()
+        _inFront.value = true
     }
 
     override fun onStop() {
         super.onStop()
+        _inFront.value = false
         // Never keep talking from the background. (SelectionService does, with its own controls.)
         (application as ReadAloudApp).speaker.stop()
     }
 
     companion object {
+        private val _inFront = MutableStateFlow(false)
+
+        /** Whether the app itself is on the screen. */
+        val inFront: StateFlow<Boolean> = _inFront.asStateFlow()
+
         /** Also written out in res/xml/shortcuts.xml. */
         const val ACTION_READ_TEXT = "dev.readaloud.READ_TEXT"
         const val ACTION_READ_SCREEN = "dev.readaloud.READ_SCREEN"

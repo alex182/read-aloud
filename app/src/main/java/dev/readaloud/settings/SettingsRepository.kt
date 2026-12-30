@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dev.readaloud.ui.voice.ActivationMode
+import dev.readaloud.ui.voice.ButtonSide
 import dev.readaloud.ui.voice.MagnifierColors
 import dev.readaloud.ui.voice.OcrModel
 import dev.readaloud.ui.voice.ReadingColors
@@ -32,6 +33,7 @@ class SettingsRepository(context: Context) {
         val earcons = booleanPreferencesKey("earcons")
         val volumeKeys = booleanPreferencesKey("volume_keys")
         val headsetButton = booleanPreferencesKey("headset_button")
+        val buttonSide = stringPreferencesKey("button_side")
         val aimingHelp = booleanPreferencesKey("aiming_help")
         val aimingBeeps = booleanPreferencesKey("aiming_beeps")
         val nutrientsFirst = stringPreferencesKey("nutrients_first")
@@ -60,6 +62,8 @@ class SettingsRepository(context: Context) {
                 earcons = p[K.earcons] ?: d.earcons,
                 volumeKeys = p[K.volumeKeys] ?: d.volumeKeys,
                 headsetButton = p[K.headsetButton] ?: d.headsetButton,
+                buttonSide =
+                    p[K.buttonSide]?.let { v -> ButtonSide.entries.firstOrNull { it.name == v } } ?: d.buttonSide,
                 aimingHelp = p[K.aimingHelp] ?: d.aimingHelp,
                 aimingBeeps = p[K.aimingBeeps] ?: d.aimingBeeps,
                 nutrientsFirst = p[K.nutrientsFirst]?.split("|")?.takeIf { it.size == 3 } ?: d.nutrientsFirst,
@@ -87,6 +91,7 @@ class SettingsRepository(context: Context) {
             p[K.earcons] = s.earcons
             p[K.volumeKeys] = s.volumeKeys
             p[K.headsetButton] = s.headsetButton
+            p[K.buttonSide] = s.buttonSide.name
             p[K.aimingHelp] = s.aimingHelp
             p[K.aimingBeeps] = s.aimingBeeps
             p[K.nutrientsFirst] = s.nutrientsFirst.joinToString("|")
